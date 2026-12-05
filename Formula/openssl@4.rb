@@ -1,33 +1,28 @@
 class OpensslAT4 < Formula
   desc "Cryptography and SSL/TLS Toolkit"
   homepage "https://openssl-library.org"
-  url "https://github.com/openssl/openssl/releases/download/openssl-4.0.1/openssl-4.0.1.tar.gz"
-  mirror "http://fresh-center.net/linux/misc/openssl-4.0.1.tar.gz"
-  sha256 "2db3f3a0d6ea4b59e1f094ace2c8cd536dffb87cdc39084c5afa1e6f7f37dd09"
+  url "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+  mirror "http://fresh-center.net/linux/misc/openssl-4.1.1.tar.gz"
+  sha256 "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
   license "Apache-2.0"
+  compatibility_version 1
 
   livecheck do
     url "https://openssl-library.org/source/"
     regex(/href=.*?openssl[._-]v?(4(?:\.\d+)+)\.t/i)
   end
 
-  keg_only :versioned_formula
-
   depends_on "ca-certificates" => :no_linkage
 
   uses_from_macos "perl" => :build
 
-  # Backport commits to avoid test intermittent failures
-  patch do
-    url "https://github.com/openssl/openssl/commit/1e386aab890b52f46641ab18e1a56cabb1b8c47b.patch?full_index=1"
-    sha256 "636f11a33a39536c1cc69426c73863db2b57be636b5977a4076b0995c342ef30"
-    type :backport
-  end
-  patch do
-    url "https://github.com/openssl/openssl/commit/d9f73e36c5fe720b3367e0fc6501683a3f91193a.patch?full_index=1"
-    sha256 "3508588c5e03ba6d3898512f0e8e3aa1f177e243c026884d6c31020359cae59e"
-    type :backport
-  end
+  link_overwrite "bin/openssl", "include/openssl/*", "share/man/man*/*ssl.gz"
+  link_overwrite "lib/libcrypto*", "lib/libssl*", "lib/ossl-modules/legacy.*"
+  link_overwrite "lib/cmake/OpenSSL/OpenSSLConfig.cmake", "lib/cmake/OpenSSL/OpenSSLConfigVersion.cmake"
+  link_overwrite "lib/pkgconfig/libcrypto.pc", "lib/pkgconfig/libssl.pc", "lib/pkgconfig/openssl.pc"
+
+  # Tests require an internet connection
+  allow_network_access! :build
 
   def install
     configure_args = %W[
@@ -40,7 +35,7 @@ class OpensslAT4 < Formula
     if OS.mac?
       arch_args += %W[darwin64-#{Hardware::CPU.arch}-cc enable-ec_nistp_64_gcc_128]
     elsif Hardware::CPU.intel?
-      arch_args << (Hardware::CPU.is_64_bit? ? "linux-x86_64" : "linux-elf")
+      arch_args << "linux-x86_64"
     elsif Hardware::CPU.arm?
       arch_args << (Hardware::CPU.is_64_bit? ? "linux-aarch64" : "linux-armv4")
     end
@@ -49,26 +44,35 @@ class OpensslAT4 < Formula
     system "perl", "./Configure", *configure_args, *arch_args
     system "make"
     system "make", "install", "MANDIR=#{man}", "MANSUFFIX=ssl"
-    system "make", "HARNESS_JOBS=#{ENV.make_jobs}", "test"
+    system "make", "HARNESS_JOBS=#{ENV.make_jobs}", "test" if build.bottle?
+
+    # Remove HTML copies of manpages
+    rm_r(share/"doc/openssl/html")
+
+    # Compress manpages to reduce installation size
+    # TODO: brew should compress manpages by default similar to Arch, Debian and Fedora
+    symlinks, manpages = man.glob("man*/*ssl").select(&:file?).partition(&:symlink?)
+    Utils::Gzip.compress(*manpages)
+    symlinks.each do |symlink|
+      ln_s "#{symlink.readlink}.gz", "#{symlink}.gz"
+      rm(symlink)
+    end
 
     # Prevent `brew` from pruning the `certs` and `private` directories.
     touch %w[certs private].map { |subdir| pkgetc/subdir/".keepme" }
   end
 
   post_install_steps do
-    ln_sf "cert.pem", "cert.pem",
-          source_formula: "ca-certificates",
-          source_base:    :formula_pkgetc,
-          target_base:    :pkgetc
+    symlink "{{etc}}/ca-certificates/cert.pem", "{{pkgetc}}/cert.pem", overwrite: true
   end
 
   def caveats
     <<~EOS
-      To add additional certificates, place .pem files in
+      To add additional certificates, place .pem, .crt, .cer, or .crl files in
         #{pkgetc}/certs
 
       and run
-        #{opt_bin}/c_rehash
+        #{bin}/openssl rehash #{pkgetc}/certs
     EOS
   end
 
