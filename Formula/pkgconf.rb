@@ -1,32 +1,39 @@
 class Pkgconf < Formula
   desc "Package compiler and linker metadata toolkit"
   homepage "https://github.com/pkgconf/pkgconf"
-  url "https://distfiles.ariadne.space/pkgconf/pkgconf-2.5.1.tar.xz"
-  mirror "https://fossies.org/linux/misc/pkgconf-2.5.1.tar.xz"
-  mirror "http://fresh-center.net/linux/misc/pkgconf-2.5.1.tar.xz"
-  sha256 "cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243"
+  url "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz"
+  mirror "https://github.com/pkgconf/pkgconf/releases/download/pkgconf-3.0.11/pkgconf-3.0.11.tar.xz"
+  mirror "http://fresh-center.net/linux/misc/pkgconf-3.0.11.tar.xz"
+  sha256 "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4"
   license "ISC"
-  compatibility_version 1
+  compatibility_version 3
 
   livecheck do
     url "https://distfiles.ariadne.space/pkgconf/"
-    regex(/href=.*?pkgconf[._-]v?(\d+(?:\.\d+)+)\.t/i)
+    regex(/href=.*?pkgconf[._-]v?(\d+\.\d+(?:\.[1-8]?\d(?:\.\d+)*)?)\.t/i)
   end
 
   head do
-    url "https://github.com/pkgconf/pkgconf.git", branch: "master"
+    url "https://github.com/pkgconf/pkgconf.git", branch: "main"
 
-    depends_on "autoconf" => :build
-    depends_on "automake" => :build
-    depends_on "libtool" => :build
+    # Using a resource to avoiding dependency tree from brew `meson` or `muon`.
+    # The version should align to available HTTP mirror rather than latest.
+    resource "muon" do
+      url "https://dl.muon.build/v0.7.1/muon-v0.7.1.tar.gz"
+      mirror "https://distfiles.alpinelinux.org/distfiles/edge/muon-v0.7.1.tar.gz"
+      mirror "http://distfiles.alpinelinux.org/distfiles/edge/muon-v0.7.1.tar.gz"
+      sha256 "956b5a74f7852ec4c57a11825dac79052da878da78f507bee1a0ef955053fbbb"
+
+      livecheck do
+        url "https://gitlab.alpinelinux.org/alpine/aports/-/raw/master/main/muon/APKBUILD"
+        regex(/^pkgver=v?(\d+(?:\.\d+)+)$/i)
+      end
+    end
   end
 
-  def install
-    if build.head?
-      ENV["LIBTOOLIZE"] = "glibtoolize"
-      system "./autogen.sh"
-    end
+  deny_network_access!
 
+  def install
     pc_path = %W[
       #{HOMEBREW_PREFIX}/lib/pkgconfig
       #{HOMEBREW_PREFIX}/share/pkgconfig
@@ -41,16 +48,39 @@ class Pkgconf < Formula
       ["#{HOMEBREW_LIBRARY}/Homebrew/os/linux/pkgconfig"]
     end
 
-    args = %W[
-      --disable-silent-rules
-      --with-pkg-config-dir=#{pc_path.uniq.join(File::PATH_SEPARATOR)}
-      --with-system-includedir=#{MacOS.sdk_path_if_needed if OS.mac?}/usr/include
-      --with-system-libdir=/usr/lib
-    ]
+    sdk_root = MacOS.sdk_path if OS.mac?
+    if build.head?
+      # Autotools build is planned for removal in pkgconf 3.1
+      resource("muon").stage do
+        args = ["-Dauto_features=disabled"]
+        system "./bootstrap.sh", "build"
+        system "build/muon-bootstrap", "meson", "setup", "build", *args, *std_meson_args(prefix: buildpath/"muon")
+        system "build/muon-bootstrap", "-C", "build", "samu"
+        system "build/muon", "-C", "build", "install"
+        ENV.prepend_path "PATH", buildpath/"muon/bin"
+      end
 
-    system "./configure", *args, *std_configure_args
-    system "make"
-    system "make", "install"
+      args = %W[
+        -Dwith-pkg-config-dir=#{pc_path.uniq.join(File::PATH_SEPARATOR)}
+        -Dwith-system-includedir=#{sdk_root}/usr/include
+        -Dwith-system-libdir=/usr/lib
+      ]
+
+      system "muon", "meson", "setup", "build", *args, *std_meson_args
+      system "muon", "-C", "build", "samu"
+      system "muon", "-C", "build", "install"
+    else
+      args = %W[
+        --disable-silent-rules
+        --with-pkg-config-dir=#{pc_path.uniq.join(File::PATH_SEPARATOR)}
+        --with-system-includedir=#{sdk_root}/usr/include
+        --with-system-libdir=/usr/lib
+      ]
+
+      system "./configure", *args, *std_configure_args
+      system "make"
+      system "make", "install"
+    end
 
     # Make `pkgconf` a drop-in replacement for `pkg-config` by adding symlink[^1].
     # Similar to Debian[^2], Fedora, ArchLinux and MacPorts.

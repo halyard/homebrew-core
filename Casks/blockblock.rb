@@ -1,12 +1,13 @@
 cask "blockblock" do
-  version "2.4.3"
-  sha256 "b57925abc00fbf596529d6f28d5355b795773cfc48e32571b7182c939a375d6e"
+  version "2.5.2"
+  sha256 "7e5a332a4da6a22e8b494418c3cac241d24b43176c8bfc4bb2ef8bdc640bd4c7"
 
-  url "https://github.com/objective-see/BlockBlock/releases/download/v#{version}/BlockBlock_#{version}.zip",
-      verified: "github.com/objective-see/BlockBlock/"
+  url "https://github.com/objective-see/BlockBlock/releases/download/v#{version}/BlockBlock_#{version}.zip"
   name "BlockBlock"
   desc "Monitors common persistence locations"
   homepage "https://objective-see.org/products/blockblock.html"
+
+  depends_on :macos
 
   installer script: {
     executable: "#{staged_path}/BlockBlock Installer.app/Contents/MacOS/BlockBlock Installer",
