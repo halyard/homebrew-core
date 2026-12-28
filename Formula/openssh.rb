@@ -1,16 +1,24 @@
 class Openssh < Formula
   desc "OpenBSD freely-licensed SSH connectivity tools"
   homepage "https://www.openssh.com/"
-  url "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz"
-  mirror "https://cloudflare.cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz"
-  version "10.6p2"
-  sha256 "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b"
+  url "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.7p1.tar.gz"
+  mirror "https://cloudflare.cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.7p1.tar.gz"
+  version "10.7p1"
+  sha256 "16f91007ae0b9730bafaa2d5f2ecf085e03e815d2c4283c325b4bfbb20d12460"
   license "SSH-OpenSSH"
   compatibility_version 1
 
   livecheck do
     url "https://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/"
     regex(/href=.*?openssh[._-]v?(\d+(?:\.\d+)+(?:p\d+)?)\.t/i)
+  end
+
+  head do
+    url "https://github.com/openssh/openssh-portable.git", branch: "master"
+
+    depends_on "autoconf" => :build
+    depends_on "automake" => :build
+    depends_on "libtool" => :build
   end
 
   # Please don't resubmit the keychain patch option. It will never be accepted.
@@ -42,6 +50,8 @@ class Openssh < Formula
   def install
     ENV.append "CPPFLAGS", "-D__APPLE_SANDBOX_NAMED_EXTERNAL__" if OS.mac?
 
+    system "autoreconf", "--force", "--install", "--verbose" if build.head?
+
     openssl_prefix = dep("openssl").opt_prefix
     args = %W[
       --sysconfdir=#{etc}/ssh
@@ -57,6 +67,10 @@ class Openssh < Formula
 
     system "./configure", *args, *std_configure_args
     system "make"
+
+    # Don't hardcode Cellar paths in configuration files
+    inreplace "sshd_config.out", prefix, opt_prefix
+
     ENV.deparallelize
     system "make", "install-nokeys"
 
@@ -67,9 +81,6 @@ class Openssh < Formula
 
     buildpath.install resource("com.openssh.sshd.sb")
     (etc/"ssh").install "com.openssh.sshd.sb" => "org.openssh.sshd.sb"
-
-    # Don't hardcode Cellar paths in configuration files
-    inreplace etc/"ssh/sshd_config", prefix, opt_prefix
   end
 
   post_install_steps do
@@ -150,8 +161,9 @@ class Openssh < Formula
     assert_match "OpenSSH_", shell_output("#{bin}/ssh -V 2>&1")
 
     port = free_port
-    spawn sbin/"sshd", "-D", "-p", port.to_s
-    sleep 2
-    assert_match "sshd", shell_output("lsof -i :#{port}")
+    with_test_process(sbin/"sshd", "-D", "-p", port.to_s) do
+      sleep 2
+      assert_match "sshd", shell_output("lsof -i :#{port}")
+    end
   end
 end
