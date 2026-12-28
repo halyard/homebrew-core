@@ -1,22 +1,32 @@
 class Libfido2 < Formula
   desc "Provides library functionality for FIDO U2F & FIDO 2.0, including USB"
   homepage "https://developers.yubico.com/libfido2/"
-  url "https://github.com/Yubico/libfido2/archive/refs/tags/1.16.0.tar.gz"
-  sha256 "7d86088ef4a48f9faad4ff6f41343328157849153a8dc94d88f4b5461cb29474"
+  url "https://github.com/Yubico/libfido2/archive/refs/tags/1.17.0.tar.gz"
+  sha256 "ace062d14a482ff9325410ff63d06c8b5fe87e79ebc18dda07add2bc0188c77f"
   license "BSD-2-Clause"
-  revision 1
+  revision 2
   compatibility_version 1
 
   depends_on "cmake" => :build
   depends_on "mandoc" => :build
   depends_on "pkgconf" => [:build, :test]
   depends_on "libcbor"
-  depends_on "openssl@3"
+  depends_on "openssl@4"
 
   on_linux do
     depends_on "systemd" # for libudev
     depends_on "zlib-ng-compat"
   end
+
+  # Accept empty attStmt maps with libcbor 0.15. Remove after an upstream release includes this fix.
+  patch do
+    url "https://github.com/Yubico/libfido2/commit/e1acca6c14a16331931e7cfb8e00ffcbc9f264ac.patch?full_index=1"
+    sha256 "5db749d482777d6cecdb2e5c601fcba40b95846defa9d11d9d7140d7cc63bda5"
+    type :backport
+    resolves "https://github.com/Yubico/libfido2/pull/1018"
+  end
+
+  deny_network_access!
 
   def install
     args = OS.linux? ? ["-DUDEV_RULES_DIR=#{lib}/udev/rules.d"] : []
@@ -36,7 +46,7 @@ class Libfido2 < Formula
 
       int main(void) {
         fido_init(FIDO_DEBUG);
-        // Attempt to enumerate up to five FIDO/U2F devices. Five is an arbitrary number.
+        // Attempt to enumerate up to five FIDO/U2F devices.[118;1:3u Five is an arbitrary number.
         size_t max_devices = 5;
         fido_dev_info_t *devlist;
         if ((devlist = fido_dev_info_new(max_devices)) == NULL)
@@ -46,6 +56,12 @@ class Libfido2 < Formula
         if ((error = fido_dev_info_manifest(devlist, max_devices, &found_devices)) == FIDO_OK)
           printf("FIDO/U2F devices found: %s\\n", found_devices ? "Some" : "None");
         fido_dev_info_free(&devlist, max_devices);
+
+        fido_cred_t *cred = fido_cred_new();
+        static const unsigned char empty_map[] = { 0xa0 };
+        if (cred == NULL || fido_cred_set_attstmt(cred, empty_map, sizeof(empty_map)) != FIDO_OK)
+          return 1;
+        fido_cred_free(&cred);
       }
     C
 

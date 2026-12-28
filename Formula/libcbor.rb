@@ -1,12 +1,14 @@
 class Libcbor < Formula
   desc "CBOR protocol implementation for C and others"
   homepage "https://github.com/PJK/libcbor"
-  url "https://github.com/PJK/libcbor/archive/refs/tags/v0.13.0.tar.gz"
-  sha256 "95a7f0dd333fd1dce3e4f92691ca8be38227b27887599b21cd3c4f6d6a7abb10"
+  url "https://github.com/PJK/libcbor/archive/refs/tags/v0.15.2.tar.gz"
+  sha256 "e11834e757f856d28a4a576611cf6fc3c8cdbcc8be0398900bebe700dbf17008"
   license "MIT"
-  compatibility_version 1
+  compatibility_version 3
 
   depends_on "cmake" => :build
+
+  deny_network_access!
 
   def install
     args = %w[
