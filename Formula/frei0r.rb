@@ -1,14 +1,19 @@
 class Frei0r < Formula
   desc "Minimalistic plugin API for video effects"
   homepage "https://frei0r.dyne.org/"
-  url "https://github.com/dyne/frei0r/archive/refs/tags/v2.5.6.tar.gz"
-  sha256 "bfe715df3d33c1acb857732962402bb8b0eef73e9dde1b58485d3e3b0e42e182"
+  url "https://github.com/dyne/frei0r/archive/refs/tags/v3.10.0.tar.gz"
+  sha256 "9dbd025c90b828aabc20e0ec51fbbf707f3255d42839d826b2ab5273bde40291"
   license "GPL-2.0-or-later"
   compatibility_version 1
 
   depends_on "cmake" => :build
 
+  deny_network_access!
+
   def install
+    # Skip the Linux-only `shadert0y` filter, which needs OpenGL/EGL from `mesa`
+    inreplace "src/filter/CMakeLists.txt", "add_subdirectory (shadert0y)", ""
+
     args = %w[
       -DWITHOUT_OPENCV=ON
       -DWITHOUT_GAVL=ON

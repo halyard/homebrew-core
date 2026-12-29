@@ -1,10 +1,11 @@
 class Perl < Formula
   desc "Highly capable, feature-rich programming language"
   homepage "https://www.perl.org/"
-  url "https://www.cpan.org/src/5.0/perl-5.42.2.tar.xz"
-  sha256 "0a585eeb9e363c0f80482ddb3571625250c2c86aeb408853e8ea50805cfb14bb"
+  url "https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz"
+  mirror "http://www.cpan.org/src/5.0/perl-5.44.0.tar.xz"
+  sha256 "505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91"
   license any_of: ["Artistic-1.0-Perl", "GPL-1.0-or-later"]
-  compatibility_version 1
+  compatibility_version 2
   head "https://github.com/perl/perl5.git", branch: "blead"
 
   livecheck do
@@ -12,14 +13,14 @@ class Perl < Formula
     regex(/href=.*?perl[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t/i)
   end
 
-  depends_on "berkeley-db@5" # keep berkeley-db < 6 to avoid AGPL-3.0 restrictions
   depends_on "gdbm"
 
-  uses_from_macos "expat"
   uses_from_macos "libxcrypt"
 
   # Prevent site_perl directories from being removed
   skip_clean "lib/perl5/site_perl"
+
+  deny_network_access!
 
   def install
     args = %W[
@@ -36,11 +37,17 @@ class Perl < Formula
       -Dstartperl=#!#{opt_bin}/perl
       -Dman1dir=#{opt_share}/man/man1
       -Dman3dir=#{opt_share}/man/man3
+      -Dman3ext=3pm
       -Duseshrplib
       -Duselargefiles
       -Dusethreads
     ]
     args << "-Dusedevel" if build.head?
+
+    # On macOS, we can use Apple's system library to support DB_File module.
+    # On Linux, we explicitly exclude bundled DB_File to avoid opportunistic
+    # linkage to Berkeley DB. Dependents and users can install it from CPAN.
+    args << "-Ui_db" unless OS.mac?
 
     system "./Configure", *args
     system "make"
@@ -48,7 +55,7 @@ class Perl < Formula
   end
 
   def caveats
-    <<~EOS
+    s = <<~EOS
       By default non-brewed cpan modules are installed to the Cellar. If you wish
       for your modules to persist across updates we recommend using `local::lib`.
 
@@ -57,6 +64,13 @@ class Perl < Formula
       And add the following to your shell profile e.g. ~/.profile or ~/.zshrc
         eval "$(perl -I$HOME/perl5/lib/perl5 -Mlocal::lib=$HOME/perl5)"
     EOS
+    on_linux do
+      s += <<~EOS
+
+        Bundled DB_File module was not installed. If needed, you can install it from CPAN.
+      EOS
+    end
+    s
   end
 
   test do

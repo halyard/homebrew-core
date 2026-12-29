@@ -1,10 +1,10 @@
 class Node < Formula
   desc "Open-source, cross-platform JavaScript runtime environment"
   homepage "https://nodejs.org/"
-  url "https://nodejs.org/dist/v25.9.0/node-v25.9.0.tar.xz"
-  sha256 "8f78af3ee55fb278668b5f801db58bd1a38ea161318eb5ce2128ddbc9cd813aa"
+  url "https://nodejs.org/dist/v26.15.1/node-v26.15.1.tar.xz"
+  sha256 "d8c56403ffefb6540335541eb03261a3bb107ada6f4f5798b39890f35556e1f7"
   license "MIT"
-  revision 1
+  revision 3
   compatibility_version 1
   head "https://github.com/nodejs/node.git", branch: "main"
 
@@ -13,20 +13,25 @@ class Node < Formula
     regex(%r{href=["']?v?(\d+(?:\.\d+)+)/?["' >]}i)
   end
 
+  depends_on "highway" => :build
   depends_on "pkgconf" => :build
-  depends_on "python@3.14" => :build
+  depends_on "python@3.15" => :build
+  depends_on "rust" => :build
+  depends_on "abseil"
   depends_on "ada-url"
   depends_on "brotli"
   depends_on "c-ares"
   depends_on "hdrhistogram_c"
   depends_on "icu4c"
+  depends_on "libffi" # System `libffi` is missing some definitions used by node
   depends_on "libnghttp2"
-  depends_on "libnghttp3"
-  depends_on "libngtcp2"
   depends_on "libuv"
   depends_on "llhttp"
-  depends_on "openssl@3"
+  depends_on "merve"
+  depends_on "nbytes"
+  depends_on "openssl@4"
   depends_on "simdjson"
+  depends_on "simdutf"
   depends_on "sqlite" # Fails with macOS sqlite.
   depends_on "uvwasi"
   depends_on "zstd"
@@ -52,15 +57,15 @@ class Node < Formula
   # https://github.com/nodejs/node/blob/main/BUILDING.md#supported-toolchains
   # https://github.com/ada-url/ada?tab=readme-ov-file#requirements
   fails_with :gcc do
-    version "11"
-    cause "needs GCC 12 or newer"
+    version "12"
+    cause "needs GCC 13 or newer"
   end
 
   # We track major/minor from upstream Node releases.
   # We will accept *important* npm patch releases when necessary.
   resource "npm" do
-    url "https://registry.npmjs.org/npm/-/npm-11.12.1.tgz"
-    sha256 "e679850e663b16f5f146ee425d0eb0e3442c1d2bda3d513bbfd7c81f5ee5db38"
+    url "https://registry.npmjs.org/npm/-/npm-11.21.3.tgz"
+    sha256 "ee5fc68e724c4bdba38db9d96d9c661d4e736e4be7001ae44d2fbbaa52159514"
 
     livecheck do
       url "https://raw.githubusercontent.com/nodejs/node/refs/tags/v#{LATEST_VERSION}/deps/npm/package.json"
@@ -70,28 +75,34 @@ class Node < Formula
     end
   end
 
-  def install
-    # Backport fix for bundled LIEF's bundled spdlog's bundled fmt.
-    # Should be fixed when new LIEF version with following commit is released and used by node:
-    # https://github.com/lief-project/LIEF/commit/710637216b1f6f19569002d62e43fca201b9d91c
-    inreplace "deps/LIEF/third-party/spdlog/include/spdlog/fmt/bundled/format.h",
-              "#ifndef FMT_MODULE\n#  include <cmath>",
-              "#ifndef FMT_MODULE\n#  include <stdlib.h>\n#  include <cmath>"
+  allow_network_access! :test
 
+  def install
     # make sure subprocesses spawned by make are using our Python 3
-    ENV["PYTHON"] = which("python3.14")
+    ENV["PYTHON"] = python3
+    # simdjson 5 `key_selector` uses `throw` in consteval, which clang <= 20 rejects with -fno-exceptions
+    ENV.append "CXXFLAGS", "-DSIMDJSON_CONCEPT_DISABLED"
+    # highway's SVE code fails to compile with GCC when building for the host CPU
+    if OS.linux? && Hardware::CPU.arm?
+      ENV["HOMEBREW_OPTFLAGS"] = Hardware::CPU.optimization_flags.fetch(Hardware.oldest_cpu)
+    end
+    # Reduce overlinking to abseil to improve load performance
+    # Remove linkage to highway
+    ENV.append "LDFLAGS", "-Wl,-dead_strip_dylibs" if OS.mac?
 
     # Ensure Homebrew deps are used
     rm_r(["deps/icu-small", "deps/npm"])
 
     # Never install the bundled "npm", always prefer our
     # installation from tarball for better packaging control.
+    # Disable SEA as incompatible with --shared, https://github.com/nodejs/node/issues/63126
     args = %W[
       --prefix=#{prefix}
       --without-npm
       --with-intl=system-icu
       --shared
       --openssl-use-def-ca-store
+      --disable-single-executable-application
     ]
     args << "--tag=head" if build.head?
 
@@ -99,45 +110,50 @@ class Node < Formula
     # used in configure (e.g. `--shared-<flag>`) to the bundled subdirectory
     # and corresponding formula name as these can all differ.
     {
-      # flag name         sub-directory      formula name
-      "ada"           => ["ada",             "ada-url"],
-      "brotli"        => ["brotli",          "brotli"],
-      "cares"         => ["cares",           "c-ares"],
-      "hdr-histogram" => ["histogram",       "hdrhistogram_c"],
-      "http-parser"   => ["llhttp",          "llhttp"],
-      "libuv"         => ["uv",              "libuv"],
-      "nghttp2"       => ["nghttp2",         "libnghttp2"],
-      "nghttp3"       => ["ngtcp2/nghttp3",  "libnghttp3"],
-      "ngtcp2"        => ["ngtcp2",          "libngtcp2"],
-      "openssl"       => ["openssl/openssl", "openssl@3"],
-      "simdjson"      => ["simdjson",        "simdjson"],
-      "sqlite"        => ["sqlite",          "sqlite"],
-      "uvwasi"        => ["uvwasi",          "uvwasi"],
-      "zlib"          => ["zlib",            ("zlib-ng-compat" unless OS.mac?)],
-      "zstd"          => ["zstd",            "zstd"],
+      # flag name         sub-directory                formula name
+      "abseil"        => ["v8/third_party/abseil-cpp", "abseil"],
+      "ada"           => ["ada",                       "ada-url"],
+      "brotli"        => ["brotli",                    "brotli"],
+      "cares"         => ["cares",                     "c-ares"],
+      "ffi"           => ["libffi",                    "libffi"],
+      "hdr-histogram" => ["histogram",                 "hdrhistogram_c"],
+      "highway"       => ["v8/third_party/highway",    "highway"],
+      "http-parser"   => ["llhttp",                    "llhttp"],
+      "libuv"         => ["uv",                        "libuv"],
+      "merve"         => ["merve",                     "merve"],
+      "nbytes"        => ["nbytes",                    "nbytes"],
+      "nghttp2"       => ["nghttp2",                   "libnghttp2"],
+      "openssl"       => ["openssl/openssl",           "openssl@4"],
+      "simdjson"      => ["simdjson",                  "simdjson"],
+      "simdutf"       => ["v8/third_party/simdutf",    "simdutf"],
+      "sqlite"        => ["sqlite",                    "sqlite"],
+      "uvwasi"        => ["uvwasi",                    "uvwasi"],
+      "zlib"          => ["zlib",                      ("zlib-ng-compat" unless OS.mac?)],
+      "zstd"          => ["zstd",                      "zstd"],
     }.each do |flag, (subdir, formula)|
       rm_r(buildpath/"deps"/subdir)
       args << "--shared-#{flag}"
       if formula
-        args << "--shared-#{flag}-includes=#{Formula[formula].include}"
-        args << "--shared-#{flag}-libpath=#{Formula[formula].lib}"
+        args << "--shared-#{flag}-includes=#{formula_opt_include(formula)}"
+        args << "--shared-#{flag}-libpath=#{formula_opt_lib(formula)}"
       end
     end
 
     # TODO: Try to devendor these libraries.
+    # - `--shared-temporal_capi`
+    #
+    # Following libraries are unused:
     # - `--shared-gtest` is only used for building the test suite, which we don't run here.
-    # - `--shared-merve` is not available as dependency in Homebrew.
-    # - `--shared-nbytes` is not available as dependency in Homebrew.
-    # - `--shared-simdutf` seems to result in build failures.
-    # - `--shared-temporal_capi` is only used when building with `--v8-enable-temporal-support`
-    # - `--shared-lief` is not available as dependency in Homebrew.
+    # - `--shared-lief` is only used for disabled SEA feature
+    # - `--shared-perfetto` is only used when building with `--with-perfetto`
+    # - `--shared-nghttp3` and `--shared-ngtcp2` are only used when building with `--experimental-quic`
     ignored_shared_flags = %w[
       gtest
-      merve
-      nbytes
-      simdutf
       temporal_capi
       lief
+      perfetto
+      nghttp3
+      ngtcp2
     ].map { |library| "--shared-#{library}" }
 
     configure_help = Utils.safe_popen_read("./configure", "--help")
@@ -155,12 +171,11 @@ class Node < Formula
       end
     end
 
-    # Enabling LTO errors on Linux with:
-    # terminate called after throwing an instance of 'std::out_of_range'
+    # Enabling LTO causes brew to error on Linux with a vague message:
+    # Error: Process completed with exit code 123.
     # macOS also can't build with LTO when using LLVM Clang
     # LTO is unpleasant if you have to build from source.
-    # FIXME: re-enable me, currently crashes sequoia runner after 6 hours
-    # args << "--enable-lto" if OS.mac? && DevelopmentTools.clang_build_version > 1699 && build.bottle?
+    args << "--enable-lto" if OS.mac? && ENV.compiler == :clang && build.bottle?
 
     system "./configure", *args
     system "make", "install"
@@ -171,53 +186,56 @@ class Node < Formula
     bootstrap = buildpath/"npm_bootstrap"
     bootstrap.install resource("npm")
     # These dirs must exists before npm install.
-    mkdir_p libexec/"lib"
-    system "node", bootstrap/"bin/npm-cli.js", "install", "-ddd", "--global",
+    (libexec/"lib").mkpath
+    system "node", bootstrap/"bin/npm-cli.js", "install", "--loglevel=silly", "--global",
             "--prefix=#{libexec}", resource("npm").cached_download
 
     # The `package.json` stores integrity information about the above passed
     # in `cached_download` npm resource, which breaks `npm -g outdated npm`.
     # This copies back over the vanilla `package.json` to fix this issue.
-    cp bootstrap/"package.json", libexec/"lib/node_modules/npm"
+    (libexec/"lib/node_modules/npm").install bootstrap/"package.json"
 
     # These symlinks are never used & they've caused issues in the past.
     rm_r libexec/"share" if (libexec/"share").exist?
 
     # Create temporary npm and npx symlinks until post_install is done.
-    ln_s libexec/"lib/node_modules/npm/bin/npm-cli.js", bin/"npm"
-    ln_s libexec/"lib/node_modules/npm/bin/npx-cli.js", bin/"npx"
+    bin.install_symlink libexec/"lib/node_modules/npm/bin/npm-cli.js" => "npm"
+    bin.install_symlink libexec/"lib/node_modules/npm/bin/npx-cli.js" => "npx"
 
     # Use the _npm completion included in Zsh rather than generating broken completion
     generate_completions_from_executable(bin/"npm", "completion", shells: [:bash], shell_parameter_format: :none)
+
+    (libexec/"lib/node_modules/npm/npmrc").write("prefix = #{HOMEBREW_PREFIX}\n")
   end
 
-  def post_install
-    node_modules = HOMEBREW_PREFIX/"lib/node_modules"
-    node_modules.mkpath
-    # Remove npm but preserve all other modules across node updates/upgrades.
-    rm_r node_modules/"npm" if (node_modules/"npm").exist?
-
-    cp_r libexec/"lib/node_modules/npm", node_modules
-    # This symlink doesn't hop into homebrew_prefix/bin automatically so
-    # we make our own. This is a small consequence of our
-    # bottle-npm-and-retain-a-private-copy-in-libexec setup
-    # All other installs **do** symlink to homebrew_prefix/bin correctly.
-    # We ln rather than cp this because doing so mimics npm's normal install.
-    ln_sf node_modules/"npm/bin/npm-cli.js", bin/"npm"
-    ln_sf node_modules/"npm/bin/npx-cli.js", bin/"npx"
-    ln_sf bin/"npm", HOMEBREW_PREFIX/"bin/npm"
-    ln_sf bin/"npx", HOMEBREW_PREFIX/"bin/npx"
-
-    # Create manpage symlinks (or overwrite the old ones)
-    %w[man1 man5 man7].each do |man|
-      # Dirs must exist first: https://github.com/Homebrew/legacy-homebrew/issues/35969
-      mkdir_p HOMEBREW_PREFIX/"share/man/#{man}"
-      # still needed to migrate from copied file manpages to symlink manpages
-      rm(Dir[HOMEBREW_PREFIX/"share/man/#{man}/{npm.,npm-,npmrc.,package.json.,npx.}*"])
-      ln_sf Dir[node_modules/"npm/man/#{man}/{npm,package-,shrinkwrap-,npx}*"], HOMEBREW_PREFIX/"share/man/#{man}"
+  # Replace npm but preserve all other modules across node updates/upgrades.
+  # The bin symlink is to overwrite the temporary npm and npx symlinks to use
+  # global path. Also create manpage symlinks (or overwrite the old ones).
+  post_install_steps do
+    mkdir_p "{{HOMEBREW_PREFIX}}/lib/node_modules"
+    mkdir_p "{{HOMEBREW_PREFIX}}/share/man/man1"
+    mkdir_p "{{HOMEBREW_PREFIX}}/share/man/man5"
+    mkdir_p "{{HOMEBREW_PREFIX}}/share/man/man7"
+    if_path_exists "{{HOMEBREW_PREFIX}}/lib/node_modules/npm" do
+      remove "{{HOMEBREW_PREFIX}}/lib/node_modules/npm", recursive: true
     end
+    copy "{{libexec}}/lib/node_modules/npm", "{{HOMEBREW_PREFIX}}/lib/node_modules", recursive: true
+    symlink "{{HOMEBREW_PREFIX}}/lib/node_modules/npm/bin/npm-cli.js", "{{bin}}/npm", overwrite: true
+    symlink "{{HOMEBREW_PREFIX}}/lib/node_modules/npm/bin/npx-cli.js", "{{bin}}/npx", overwrite: true
+    symlink "{{HOMEBREW_PREFIX}}/lib/node_modules/npm/man/man1/{npm,npx,package-}*",
+            "{{HOMEBREW_PREFIX}}/share/man/man1", overwrite: true, source_glob: true
+    symlink "{{HOMEBREW_PREFIX}}/lib/node_modules/npm/man/man5/{npm,npx,package-}*",
+            "{{HOMEBREW_PREFIX}}/share/man/man5", overwrite: true, source_glob: true
+    symlink "{{HOMEBREW_PREFIX}}/lib/node_modules/npm/man/man7/{npm,npx,package-}*",
+            "{{HOMEBREW_PREFIX}}/share/man/man7", overwrite: true, source_glob: true
+  end
 
-    (node_modules/"npm/npmrc").atomic_write("prefix = #{HOMEBREW_PREFIX}\n")
+  # Explain why some features enabled in upstream binaries are disabled in Homebrew.
+  # These require fixes upstream for Homebrew to consider enabling them. Do not open issues.
+  def caveats
+    <<~EOS
+      Single Executable Application is disabled as it doesn't work with shared libnode.
+    EOS
   end
 
   test do
@@ -231,6 +249,9 @@ class Node < Formula
 
     output = shell_output("#{bin}/node -e 'console.log(new Intl.NumberFormat(\"de-DE\").format(1234.56))'").strip
     assert_equal "1.234,56", output
+
+    output = shell_output("#{bin}/node -e 'console.log(new Temporal.Instant(0n).toString())'").strip
+    assert_equal "1970-01-01T00:00:00Z", output
 
     # make sure npm can find node
     ENV.prepend_path "PATH", opt_bin

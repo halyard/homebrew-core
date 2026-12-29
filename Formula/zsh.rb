@@ -7,34 +7,21 @@ class Zsh < Formula
     "GPL-2.0-or-later", # Completion/Unix/Command/_darcs
     "ISC", # Src/openssh_bsd_setres_id.c
   ]
+  compatibility_version 1
 
   stable do
-    url "https://downloads.sourceforge.net/project/zsh/zsh/5.9/zsh-5.9.tar.xz"
-    mirror "https://www.zsh.org/pub/zsh-5.9.tar.xz"
-    sha256 "9b8d1ecedd5b5e81fbf1918e876752a7dd948e05c1a0dba10ab863842d45acd5"
-
-    depends_on "autoconf" => :build # TODO: Remove on the next release
+    url "https://downloads.sourceforge.net/project/zsh/zsh/5.9.3/zsh-5.9.3.tar.xz"
+    mirror "https://www.zsh.org/pub/zsh-5.9.3.tar.xz"
+    sha256 "460a07591097aab196da8befad6941e9495bd8412d1470e2fc3fac6b74d40c26"
 
     resource "htmldoc" do
-      url "https://downloads.sourceforge.net/project/zsh/zsh-doc/5.9/zsh-5.9-doc.tar.xz"
-      mirror "https://www.zsh.org/pub/zsh-5.9-doc.tar.xz"
-      sha256 "6f7c091249575e68c177c5e8d5c3e9705660d0d3ca1647aea365fd00a0bd3e8a"
+      url "https://downloads.sourceforge.net/project/zsh/zsh-doc/5.9.3/zsh-5.9.3-doc.tar.xz"
+      mirror "https://www.zsh.org/pub/zsh-5.9.3-doc.tar.xz"
+      sha256 "c1e5846ff4b6d18eb3f1f9839eaa58c34721aedc382bf2c9dad8a81448d65c11"
 
       livecheck do
         formula :parent
       end
-    end
-
-    # Use Debian patches to backport `pcre2` support:
-    # * https://github.com/zsh-users/zsh/commit/b62e911341c8ec7446378b477c47da4256053dc0
-    # * https://github.com/zsh-users/zsh/commit/10bdbd8b5b0b43445aff23dcd412f25cf6aa328a
-    patch do
-      url "https://sources.debian.org/data/main/z/zsh/5.9-8/debian/patches/cherry-pick-b62e91134-51723-migrate-pcre-module-to-pcre2.patch"
-      sha256 "9bd45e1262856e22f28c5d6ec1e1584e4f8add3270bbf68ee06aabb0ee24d745"
-    end
-    patch do
-      url "https://sources.debian.org/data/main/z/zsh/5.9-8/debian/patches/cherry-pick-10bdbd8b-51877-do-not-build-pcre-module-if-pcre2-config-is-not-found.patch"
-      sha256 "fe9e2bd42e5405995750b30f32f8dc02135c6cf55c0889018d68af114ffa78da"
     end
   end
 
@@ -54,29 +41,29 @@ class Zsh < Formula
     depends_on "texinfo" => :build
   end
 
+  deny_network_access!
+
   def install
-    # Fix compile with newer Clang. Remove in the next release
-    # Ref: https://sourceforge.net/p/zsh/code/ci/ab4d62eb975a4c4c51dd35822665050e2ddc6918/
-    ENV.append_to_cflags "-Wno-implicit-int" if DevelopmentTools.clang_build_version >= 1403
+    system "Util/preconfig" if build.head?
 
-    odie "Update build to run Utils/preconfig only on HEAD!" if build.stable? && version > "5.9"
-    system "Util/preconfig" # TODO: if build.head?
+    args = %W[
+      --enable-fndir=#{pkgshare}/functions
+      --enable-scriptdir=#{pkgshare}/scripts
+      --enable-site-fndir=#{HOMEBREW_PREFIX}/share/zsh/site-functions
+      --enable-site-scriptdir=#{HOMEBREW_PREFIX}/share/zsh/site-scripts
+      --enable-runhelpdir=#{pkgshare}/help
+      --enable-maildir-support
+      --enable-multibyte
+      --enable-pcre
+      --enable-zsh-secure-free
+      --enable-unicode9
+      --enable-etcdir=/etc
+      --with-tcsetpgrp
+    ]
 
-    system "./configure", "--prefix=#{prefix}",
-           "--enable-fndir=#{pkgshare}/functions",
-           "--enable-scriptdir=#{pkgshare}/scripts",
-           "--enable-site-fndir=#{HOMEBREW_PREFIX}/share/zsh/site-functions",
-           "--enable-site-scriptdir=#{HOMEBREW_PREFIX}/share/zsh/site-scripts",
-           "--enable-runhelpdir=#{pkgshare}/help",
-           "--enable-cap",
-           "--enable-maildir-support",
-           "--enable-multibyte",
-           "--enable-pcre",
-           "--enable-zsh-secure-free",
-           "--enable-unicode9",
-           "--enable-etcdir=/etc",
-           "--with-tcsetpgrp",
-           "DL_EXT=bundle"
+    args << "--enable-cap" if OS.linux?
+
+    system "./configure", *args, *std_configure_args, "DL_EXT=bundle"
 
     # Do not version installation directories.
     inreplace ["Makefile", "Src/Makefile"],

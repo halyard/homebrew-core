@@ -1,16 +1,18 @@
 class Libtool < Formula
   desc "Generic library support script"
   homepage "https://www.gnu.org/software/libtool/"
-  url "https://ftpmirror.gnu.org/gnu/libtool/libtool-2.5.4.tar.xz"
-  mirror "https://ftp.gnu.org/gnu/libtool/libtool-2.5.4.tar.xz"
-  sha256 "f81f5860666b0bc7d84baddefa60d1cb9fa6fceb2398cc3baca6afaa60266675"
+  url "https://ftpmirror.gnu.org/libtool/libtool-2.6.2.tar.xz"
+  mirror "https://ftp.gnu.org/gnu/libtool/libtool-2.6.2.tar.xz"
+  sha256 "2ef1067c16c97db930fd740cc9bc3d3ba9a583804ae5ac42cc3e8719e49e191e"
   license "GPL-2.0-or-later"
   compatibility_version 1
 
   depends_on "m4"
 
+  deny_network_access!
+
   def install
-    ENV["M4"] = Formula["m4"].opt_bin/"m4"
+    ENV["M4"] = formula_opt_bin("m4")/"m4"
 
     args = %w[
       --disable-silent-rules

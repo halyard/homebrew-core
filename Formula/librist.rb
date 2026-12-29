@@ -1,10 +1,9 @@
 class Librist < Formula
   desc "Reliable Internet Stream Transport (RIST)"
   homepage "https://code.videolan.org/rist/"
-  url "https://code.videolan.org/rist/librist/-/archive/v0.2.11/librist-v0.2.11.tar.gz"
-  sha256 "84e413fa9a1bc4e2607ecc0e51add363e1bc5ad42f7cc5baec7b253e8f685ad3"
+  url "https://code.videolan.org/rist/librist/-/archive/v0.2.21/librist-v0.2.21.tar.gz"
+  sha256 "5c0f9f9327c0947eedd965016f9c4987cdf96e621153c74da38d8dc40c65deb2"
   license "BSD-2-Clause"
-  revision 1
   compatibility_version 1
   head "https://code.videolan.org/rist/librist.git", branch: "master"
 
@@ -15,18 +14,30 @@ class Librist < Formula
 
   depends_on "meson" => :build
   depends_on "ninja" => :build
+  depends_on "pkgconf" => :build
   depends_on "cjson"
+  depends_on "gmp"
+  depends_on "gnutls"
   depends_on "libmicrohttpd"
-  depends_on "mbedtls@3"
+  depends_on "lz4"
+  depends_on "nettle"
 
-  # remove brew setup
-  patch :DATA
+  deny_network_access!
 
   def install
     ENV.append "LDFLAGS", "-Wl,-rpath,#{rpath}"
 
-    system "meson", "setup", "--default-library", "both", "-Dfallback_builtin=false", *std_meson_args, "build", "."
-    system "meson", "compile", "-C", "build"
+    # Use gnutls as it is already a dependency via libmicrohttpd.
+    # Also aligns with Debian and Fedora.
+    args = %w[
+      --default-library=both
+      -Dfallback_builtin=false
+      -Duse_nettle=true
+      -Duse_mbedtls=false
+    ]
+
+    system "meson", "setup", "build", *args, *std_meson_args
+    system "meson", "compile", "-C", "build", "--verbose"
     system "meson", "install", "-C", "build"
   end
 
@@ -34,21 +45,3 @@ class Librist < Formula
     assert_match "Starting ristsender", shell_output("#{bin}/ristsender 2>&1", 1)
   end
 end
-
-__END__
-diff --git a/meson.build b/meson.build
-index 05d00b3..254d0ab 100755
---- a/meson.build
-+++ b/meson.build
-@@ -39,11 +39,6 @@ deps = []
- platform_files = []
- inc = []
- inc += include_directories('.', 'src', 'include/librist', 'include', 'contrib')
--if (host_machine.system() == 'darwin')
--	r = run_command('brew', '--prefix', check: true)
--	brewoutput = r.stdout().strip()
--	inc += include_directories(brewoutput + '/include')
--endif
-
- #builtin_lz4 = get_option('builtin_lz4')
- builtin_cjson = get_option('builtin_cjson')

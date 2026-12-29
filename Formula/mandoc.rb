@@ -2,9 +2,11 @@ class Mandoc < Formula
   desc "UNIX manpage compiler toolset"
   homepage "https://mandoc.bsd.lv/"
   url "https://mandoc.bsd.lv/snapshots/mandoc-1.14.6.tar.gz"
+  mirror "http://mandoc.bsd.lv/snapshots/mandoc-1.14.6.tar.gz"
   sha256 "8bf0d570f01e70a6e124884088870cbed7537f36328d512909eb10cd53179d9c"
   license "ISC"
   revision 1
+  compatibility_version 1
   head "anoncvs@mandoc.bsd.lv:/cvs", using: :cvs
 
   livecheck do
@@ -15,6 +17,8 @@ class Mandoc < Formula
   on_linux do
     depends_on "zlib-ng-compat"
   end
+
+  deny_network_access!
 
   def install
     localconfig = [

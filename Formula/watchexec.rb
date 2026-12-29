@@ -1,8 +1,8 @@
 class Watchexec < Formula
   desc "Execute commands when watched files change"
   homepage "https://watchexec.github.io/"
-  url "https://github.com/watchexec/watchexec/archive/refs/tags/v2.5.1.tar.gz"
-  sha256 "e54683eae585c7d3e47054eba9ff9e1e2327cdb3b705df0f96a9e66a0781ec5f"
+  url "https://github.com/watchexec/watchexec/archive/refs/tags/v2.10.0.tar.gz"
+  sha256 "ec634f5d8958e6fbe7010c8ff132a61373840f516bdcf742176cd81577218c51"
   license "Apache-2.0"
   head "https://github.com/watchexec/watchexec.git", branch: "main"
 
@@ -13,14 +13,16 @@ class Watchexec < Formula
 
   depends_on "rust" => :build
 
-  on_linux do
-    depends_on "zlib-ng-compat"
+  deny_network_access!
+
+  def fetch
+    system "cargo", "fetch", *std_cargo_fetch_args
   end
 
   def install
     system "cargo", "install", *std_cargo_args(path: "crates/cli")
 
-    generate_completions_from_executable(bin/"watchexec", "--completions")
+    generate_completions_from_executable(bin/"watchexec", shell_parameter_format: "--completions=")
     man1.install "doc/watchexec.1"
   end
 

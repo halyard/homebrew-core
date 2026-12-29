@@ -1,21 +1,26 @@
 class Ncurses < Formula
   desc "Text-based UI library"
   homepage "https://invisible-island.net/ncurses/announce.html"
-  url "https://ftpmirror.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
-  mirror "https://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz"
-  mirror "ftp://ftp.invisible-island.net/ncurses/ncurses-6.6.tar.gz"
-  mirror "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+  url "https://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz"
+  mirror "https://ftpmirror.gnu.org/ncurses/ncurses-6.6.tar.gz"
+  mirror "http://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz"
   sha256 "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
   license "X11-distribute-modifications-variant"
   compatibility_version 1
 
+  livecheck do
+    url "https://invisible-mirror.net/archives/ncurses/"
+    regex(/href=.*?ncurses[._-]v?(\d+(?:\.\d+)+)\.t/i)
+  end
+
   keg_only :provided_by_macos
+
+  deny_network_access!
 
   def install
     ENV.delete("TERMINFO")
 
     args = [
-      "--prefix=#{prefix}",
       "--enable-pc-files",
       "--with-pkg-config-libdir=#{lib}/pkgconfig",
       "--enable-sigwinch",
@@ -28,7 +33,7 @@ class Ncurses < Formula
     ]
     args << "--with-terminfo-dirs=#{share}/terminfo:/etc/terminfo:/lib/terminfo:/usr/share/terminfo" if OS.linux?
 
-    system "./configure", *args
+    system "./configure", *args, *std_configure_args
     system "make", "install"
     make_libncurses_symlinks
 

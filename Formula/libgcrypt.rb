@@ -1,8 +1,8 @@
 class Libgcrypt < Formula
   desc "Cryptographic library based on the code from GnuPG"
   homepage "https://gnupg.org/related_software/libgcrypt/"
-  url "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.12.1.tar.bz2"
-  sha256 "7df5c08d952ba33f9b6bdabdb06a61a78b2cf62d2122c2d1d03a91a79832aa3c"
+  url "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.12.5.tar.bz2"
+  sha256 "e44f3071bd66b6b06b7982af42bef28001984f7ea240f9fa74b575202686cbdd"
   license all_of: ["LGPL-2.1-or-later", "GPL-2.0-or-later"]
   compatibility_version 1
 
@@ -13,11 +13,13 @@ class Libgcrypt < Formula
 
   depends_on "libgpg-error"
 
+  deny_network_access!
+
   def install
     system "./configure", "--disable-asm",
                           "--disable-silent-rules",
                           "--enable-static",
-                          "--with-libgpg-error-prefix=#{Formula["libgpg-error"].opt_prefix}",
+                          "--with-libgpg-error-prefix=#{formula_opt_prefix("libgpg-error")}",
                           *std_configure_args
 
     # The jitter entropy collector must be built without optimisations

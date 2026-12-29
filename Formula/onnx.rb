@@ -1,28 +1,24 @@
 class Onnx < Formula
   desc "Open standard for machine learning interoperability"
   homepage "https://onnx.ai/"
-  url "https://github.com/onnx/onnx/archive/refs/tags/v1.21.0.tar.gz"
-  sha256 "42ffedcd8c9b6363694300c6ffec1ada77f9620176465719acb27b13a4d6f2de"
+  url "https://github.com/onnx/onnx/archive/refs/tags/v1.24.0.tar.gz"
+  sha256 "d3ff16e69f07de9ee1447a219cf13a8a7bc20037dacf96426c22f62d2bd2eb7f"
   license "Apache-2.0"
-  compatibility_version 1
+  revision 1
+  compatibility_version 2
 
   depends_on "cmake" => [:build, :test]
-  depends_on "abseil"
   depends_on "protobuf"
 
   uses_from_macos "python" => :build
 
-  # Apply Fedora's workaround to allow `onnxruntime` to use `onnx` built without
-  # ONNX_DISABLE_STATIC_REGISTRATION[^1]. We can't use this option as it will
-  # break functionality for any dependents/users expecting the default behavior.
-  #
-  # [^1]: https://github.com/microsoft/onnxruntime/issues/8556#issuecomment-1006091632
-  patch do
-    url "https://src.fedoraproject.org/rpms/onnx/raw/4de8a450afd87b1ba1931f50d841e9c50b63d8a0/f/0004-Add-fixes-for-use-with-onnxruntime.patch"
-    sha256 "d9ddb735c065fd5dae11ab79371e62bdcca157a6d2a7705cc83ee612abeaaa98"
-  end
+  deny_network_access!
 
   def install
+    # FIXME: From v1.22+, onnx internals are hidden by default, which breaks
+    # onnxruntime's usage of onnx as a dependency. We need to make them visible again.
+    inreplace "CMakeLists.txt", "CXX_VISIBILITY_PRESET hidden", "CXX_VISIBILITY_PRESET default"
+
     args = %W[
       -DBUILD_SHARED_LIBS=ON
       -DCMAKE_INSTALL_RPATH=#{rpath}
@@ -30,6 +26,7 @@ class Onnx < Formula
       -DONNX_USE_PROTOBUF_SHARED_LIBS=ON
       -DPython3_EXECUTABLE=#{which("python3")}
     ]
+    args << "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-dead_strip_dylibs" if OS.mac? # strip abseil linkage
 
     system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args
     system "cmake", "--build", "build"

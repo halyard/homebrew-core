@@ -15,22 +15,24 @@ class Libogg < Formula
 
   depends_on "cmake" => :build
 
+  resource "oggfile", :test do
+    url "https://upload.wikimedia.org/wikipedia/commons/c/c8/Example.ogg"
+    sha256 "f57b56d8aae4c847cf01224fb45293610d801cfdac43d932b5eeab1cd318182a"
+  end
+
+  deny_network_access!
+
   def install
-    system "cmake", "-S", ".", "-B", "build", "-DBUILD_SHARED_LIBS=TRUE", *std_cmake_args
+    system "cmake", "-S", ".", "-B", "build", "-DBUILD_SHARED_LIBS=ON", "-DINSTALL_DOCS=OFF", *std_cmake_args
     system "cmake", "--build", "build"
     system "cmake", "--install", "build"
 
-    system "cmake", "-S", ".", "-B", "build-static", "-DBUILD_SHARED_LIBS=FALSE", *std_cmake_args
+    system "cmake", "-S", ".", "-B", "build-static", "-DBUILD_SHARED_LIBS=OFF", *std_cmake_args
     system "cmake", "--build", "build-static"
     lib.install "build-static/libogg.a"
   end
 
   test do
-    resource "oggfile" do
-      url "https://upload.wikimedia.org/wikipedia/commons/c/c8/Example.ogg"
-      sha256 "f57b56d8aae4c847cf01224fb45293610d801cfdac43d932b5eeab1cd318182a"
-    end
-
     (testpath/"test.c").write <<~C
       #include <ogg/ogg.h>
       #include <stdio.h>
@@ -64,8 +66,7 @@ class Libogg < Formula
       }
     C
     testpath.install resource("oggfile")
-    system ENV.cc, "test.c", "-I#{include}", "-L#{lib}", "-logg",
-                   "-o", "test"
+    system ENV.cc, "test.c", "-I#{include}", "-L#{lib}", "-logg", "-o", "test"
 
     # Should work on an OGG file
     pipe_output("./test", (testpath/"Example.ogg").read, 0)

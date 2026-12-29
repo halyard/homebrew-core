@@ -1,19 +1,22 @@
 class Rclone < Formula
   desc "Rsync for cloud storage"
   homepage "https://rclone.org/"
-  url "https://github.com/rclone/rclone/archive/refs/tags/v1.73.3.tar.gz"
-  sha256 "91a2189140b90b40cf113f974f6441f22b3a21434b00f85cd2dfdc56e6eab3d6"
+  url "https://github.com/rclone/rclone/archive/refs/tags/v1.76.1.tar.gz"
+  sha256 "5fc4291ed3323bf39ea073b030b02afecf0b016d9e465b66d59f03781877cdaf"
   license "MIT"
   compatibility_version 1
   head "https://github.com/rclone/rclone.git", branch: "master"
 
   depends_on "go" => :build
 
+  deny_network_access!
+
+  def fetch
+    system "go", "mod", "download"
+  end
+
   def install
-    ldflags = %W[
-      -s -w
-      -X github.com/rclone/rclone/fs.Version=v#{version}
-    ]
+    ldflags = %W[-X github.com/rclone/rclone/fs.Version=v#{version}]
     tags = "brew" if OS.mac?
     system "go", "build", *std_go_args(ldflags:, tags:)
     man1.install "rclone.1"

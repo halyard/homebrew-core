@@ -7,6 +7,7 @@ class BashCompletion < Formula
   sha256 "8ebe30579f0f3e1a521013bcdd183193605dab353d7a244ff2582fb3a36f7bec"
   license "GPL-2.0-or-later"
   revision 3
+  compatibility_version 1
 
   livecheck do
     skip "1.x versions are no longer developed"
@@ -22,12 +23,13 @@ class BashCompletion < Formula
   # Backports the following upstream patch from 2.x:
   # https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=740971
   patch do
-    url "https://raw.githubusercontent.com/Homebrew/homebrew-core/1cf441a0/Patches/bash-completion/bug-740971.patch"
-    sha256 "bd242a35b8664c340add068bcfac74eada41ed26d52dc0f1b39eebe591c2ea97"
+    file "Patches/bash-completion/bug-740971.patch"
   end
 
   # Backports (a variant of) an upstream patch to fix man completion.
   patch :DATA
+
+  deny_network_access!
 
   def install
     inreplace "bash_completion" do |s|

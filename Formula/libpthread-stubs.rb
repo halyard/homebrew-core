@@ -5,7 +5,9 @@ class LibpthreadStubs < Formula
   sha256 "59da566decceba7c2a7970a4a03b48d9905f1262ff94410a649224e33d2442bc"
   license "MIT"
 
-  depends_on "pkgconf"
+  depends_on "pkgconf" => :test
+
+  deny_network_access!
 
   def install
     system "./configure", *std_configure_args

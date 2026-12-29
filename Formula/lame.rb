@@ -1,21 +1,28 @@
 class Lame < Formula
   desc "High quality MPEG Audio Layer III (MP3) encoder"
   homepage "https://lame.sourceforge.io/"
-  url "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz"
-  sha256 "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
+  url "https://downloads.sourceforge.net/project/lame/lame/4.1/lame-4.1.tar.gz"
+  sha256 "9e429838b6f7d222c1c8b13aba22adf51a3dbb5e85ef835a1a9dc3d17967bb11"
   license "LGPL-2.0-or-later"
+  compatibility_version 1
 
   livecheck do
     url :stable
     regex(%r{url=.*?/lame[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  depends_on "pkgconf" => :build
+  depends_on "mpg123"
+
   uses_from_macos "ncurses"
 
+  deny_network_access!
+
   def install
-    # Fix undefined symbol error _lame_init_old
-    # https://sourceforge.net/p/lame/mailman/message/36081038/
-    inreplace "include/libmp3lame.sym", "lame_init_old\n", ""
+    # LAME still calls undeclared legacy ID3 APIs, which do not compile as C23.
+    # https://sourceforge.net/p/lame/bugs/517/
+    ENV["ac_cv_prog_cc_c23"] = "no"
+    ENV.append_to_cflags "-Wno-implicit-function-declaration"
 
     system "./configure", "--disable-dependency-tracking",
                           "--disable-debug",

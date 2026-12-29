@@ -1,22 +1,11 @@
 class CabalInstall < Formula
   desc "Command-line interface for Cabal and Hackage"
   homepage "https://www.haskell.org/cabal/"
+  url "https://hackage.haskell.org/package/cabal-install-3.18.2.0/cabal-install-3.18.2.0.tar.gz"
+  sha256 "1d55fea99bf82b2f4a2ae51bd47313167048ba05aac6290a30752d91cd5f7cb8"
   license "BSD-3-Clause"
-  head "https://github.com/haskell/cabal.git", branch: "3.16"
-
-  stable do
-    url "https://hackage.haskell.org/package/cabal-install-3.16.1.0/cabal-install-3.16.1.0.tar.gz"
-    sha256 "9d27bc22989f3933486a7bba6ac0a2d8fef16891bf46a973f4d80f429ae95120"
-
-    # Backport HTTP dependency update
-    patch :p2 do
-      url "https://github.com/haskell/cabal/commit/b49da958030b20554fedfacd612144e836ab3d52.patch?full_index=1"
-      sha256 "877b60af7dac4f5a0b5fd96bbdb8bab9407db3f5850264c336b193a42ee092a5"
-    end
-
-    # Backport https://github.com/haskell/cabal/commit/3a6a26f826f3a67d9f452418c8cd0daa0ca12d7c
-    patch :DATA
-  end
+  compatibility_version 1
+  head "https://github.com/haskell/cabal.git", branch: "master"
 
   depends_on "ghc" => [:build, :test]
   depends_on "gmp"
@@ -51,12 +40,18 @@ class CabalInstall < Formula
     end
   end
 
-  def install
-    resource("bootstrap").stage buildpath
-    cabal = buildpath/"cabal"
+  allow_network_access! :test
+
+  def fetch
+    resource("bootstrap").stage(buildpath/"bin")
     cd "cabal-install" if build.head?
-    system cabal, "v2-update"
-    system cabal, "v2-install", *std_cabal_v2_args
+    system buildpath/"bin/cabal", "v2-update"
+    system buildpath/"bin/cabal", "v2-install", "--only-download", *std_cabal_v2_args
+  end
+
+  def install
+    cd "cabal-install" if build.head?
+    system buildpath/"bin/cabal", "v2-install", *std_cabal_v2_args
     bash_completion.install "bash-completion/cabal"
   end
 
@@ -66,16 +61,3 @@ class CabalInstall < Formula
     system bin/"cabal", "--config-file=#{testpath}/config", "info", "Cabal"
   end
 end
-
-__END__
---- a/cabal-install.cabal
-+++ b/cabal-install.cabal
-@@ -66,7 +66,7 @@ common warnings
- 
- common base-dep
-     build-depends:
--      , base >=4.13 && <4.22
-+      , base >=4.13 && <4.23
- 
- common cabal-dep
-     build-depends:

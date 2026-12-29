@@ -1,9 +1,9 @@
 class Coreutils < Formula
   desc "GNU File, Shell, and Text utilities"
   homepage "https://www.gnu.org/software/coreutils/"
-  url "https://ftpmirror.gnu.org/gnu/coreutils/coreutils-9.10.tar.xz"
-  mirror "https://ftp.gnu.org/gnu/coreutils/coreutils-9.10.tar.xz"
-  sha256 "16535a9adf0b10037364e2d612aad3d9f4eca3a344949ced74d12faf4bd51d25"
+  url "https://ftpmirror.gnu.org/coreutils/coreutils-9.13.tar.xz"
+  mirror "https://ftp.gnu.org/gnu/coreutils/coreutils-9.13.tar.xz"
+  sha256 "10eecd69e248a3c78c8103acbedb28eaa40e8d411f0f2bc779ba1c016daa78f9"
   license "GPL-3.0-or-later"
   compatibility_version 1
 
@@ -14,13 +14,17 @@ class Coreutils < Formula
     depends_on "automake" => :build
     depends_on "bison" => :build
     depends_on "gettext" => :build
-    depends_on "texinfo" => :build
     depends_on "wget" => :build
     depends_on "xz" => :build
   end
 
+  depends_on "texinfo" => :build
   depends_on "gmp"
   uses_from_macos "gperf" => :build
+
+  on_macos do
+    depends_on "openssl@4"
+  end
 
   on_sonoma :or_older do
     conflicts_with "md5sha1sum", because: "both install `md5sum` and `sha1sum` binaries"
@@ -40,18 +44,25 @@ class Coreutils < Formula
     %w[dir dircolors vdir]
   end
 
+  deny_network_access!
+
   def install
     ENV.runtime_cpu_detection
     system "./bootstrap" if build.head?
 
-    args = %W[
-      --prefix=#{prefix}
+    args = %w[
       --program-prefix=g
       --with-libgmp
       --without-selinux
     ]
 
-    system "./configure", *args
+    if OS.mac?
+      openssl = dep("openssl")
+      ENV.append "CPPFLAGS", "-I#{openssl.opt_include}"
+      ENV.append "LDFLAGS", "-L#{openssl.opt_lib}"
+    end
+
+    system "./configure", *args, *std_configure_args
     system "make", "install"
 
     no_conflict = if OS.mac?

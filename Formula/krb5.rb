@@ -1,8 +1,9 @@
 class Krb5 < Formula
   desc "Network authentication protocol"
   homepage "https://web.mit.edu/kerberos/"
-  url "https://kerberos.org/dist/krb5/1.22/krb5-1.22.2.tar.gz"
-  sha256 "3243ffbc8ea4d4ac22ddc7dd2a1dc54c57874c40648b60ff97009763554eaf13"
+  url "https://kerberos.org/dist/krb5/1.22/krb5-1.22.5.tar.gz"
+  mirror "http://fresh-center.net/linux/misc/krb5-1.22.5.tar.gz"
+  sha256 "b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d"
   # From Fedora: https://src.fedoraproject.org/rpms/krb5/blob/rawhide/f/krb5.spec
   license all_of: [
     "BSD-2-Clause",
@@ -33,17 +34,24 @@ class Krb5 < Formula
 
   keg_only :provided_by_macos
 
-  depends_on "openssl@3"
+  depends_on "openssl@4"
 
   uses_from_macos "bison" => :build
-  uses_from_macos "libedit"
 
   on_linux do
     depends_on "keyutils"
   end
 
+  deny_network_access!
+
   def install
     cd "src" do
+      # OpenSSL 4.1 returns const pointers from X509_get_ext() and X509_get_subject_name().
+      inreplace "plugins/tls/k5tls/openssl.c" do |s|
+        s.sub! "    X509_EXTENSION *san_ext;", "    const X509_EXTENSION *san_ext;"
+        s.sub! "    X509_NAME *name;", "    const X509_NAME *name;"
+      end
+
       system "./configure", "--disable-nls",
                             "--disable-silent-rules",
                             "--without-system-verto",

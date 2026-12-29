@@ -1,10 +1,15 @@
 class Git < Formula
   desc "Distributed revision control system"
   homepage "https://git-scm.com"
-  url "https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.53.0.tar.xz"
-  sha256 "5818bd7d80b061bbbdfec8a433d609dc8818a05991f731ffc4a561e2ca18c653"
-  license "GPL-2.0-only"
-  revision 1
+  url "https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.98.0.tar.xz"
+  sha256 "e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725"
+  license all_of: [
+    "GPL-2.0-only",
+    "GPL-2.0-or-later",  # imap-send.c; trace.c; ...
+    "LGPL-2.1-or-later", # xdiff/
+    "BSD-3-Clause",      # xdiff/xhistogram.c; reftable/
+    "MIT",               # khash.h; sha1dc/
+  ]
   compatibility_version 1
   head "https://github.com/git/git.git", branch: "master"
 
@@ -13,8 +18,8 @@ class Git < Formula
     regex(/href=.*?git[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  depends_on "gettext" => :build
   depends_on "pkgconf" => :build
-  depends_on "gettext"
   depends_on "pcre2"
 
   uses_from_macos "curl"
@@ -23,8 +28,12 @@ class Git < Formula
   # Don't try to add a libiconv dependency without reading this PR first:
   # https://github.com/Homebrew/homebrew-core/pull/258461
 
+  on_macos do
+    depends_on "gettext"
+  end
+
   on_linux do
-    depends_on "openssl@3" # Uses CommonCrypto on macOS
+    depends_on "openssl@4" # for git-imap-send (GPL-2.0-or-later), uses CommonCrypto on macOS
     depends_on "zlib-ng-compat"
   end
 
@@ -34,8 +43,8 @@ class Git < Formula
   end
 
   resource "html" do
-    url "https://mirrors.edge.kernel.org/pub/software/scm/git/git-htmldocs-2.53.0.tar.xz"
-    sha256 "994b93cbf25a9c13f1206dcc1751f0559633d5152155e16fc025ab776af08e0d"
+    url "https://mirrors.edge.kernel.org/pub/software/scm/git/git-htmldocs-2.98.0.tar.xz"
+    sha256 "4e60669613ddf2a06ffb68f8ea2d7010b2292133c07f25aece3552f13d365ab9"
 
     livecheck do
       formula :parent
@@ -43,8 +52,8 @@ class Git < Formula
   end
 
   resource "man" do
-    url "https://mirrors.edge.kernel.org/pub/software/scm/git/git-manpages-2.53.0.tar.xz"
-    sha256 "957ffe4409eeb90c7332bff4abee8d5169d28ef5c7c3bf08419f4239be13f77f"
+    url "https://mirrors.edge.kernel.org/pub/software/scm/git/git-manpages-2.98.0.tar.xz"
+    sha256 "36be2202577841bf61fbf5c7fe52bc82e9ad0656df4d01633353396c0df2b39d"
 
     livecheck do
       formula :parent
@@ -56,11 +65,7 @@ class Git < Formula
     sha256 "7b29c45add19d3d5084b751f7ba89a8e40479a446ce21cfd9cc741e558332a00"
   end
 
-  # https://lore.kernel.org/git/pull.2046.v2.git.1770775169908.gitgitgadget@gmail.com/
-  patch do
-    url "https://raw.githubusercontent.com/Homebrew/homebrew-core/532a668f0f725a69342cbac3414475a28bd0575d/Patches/git/2.53.0-osxkeychain-top-level-makefile.patch"
-    sha256 "ef3f390f940e080548474950380edb008f31e5fd500c8ad1d470fc764b6e65ac"
-  end
+  allow_network_access! :test
 
   def install
     odie "html resource needs to be updated" if build.stable? && version != resource("html").version
@@ -73,7 +78,7 @@ class Git < Formula
     ENV["PERL_PATH"] = which("perl")
     ENV["USE_LIBPCRE2"] = "1"
     ENV["INSTALL_SYMLINKS"] = "1"
-    ENV["LIBPCREDIR"] = Formula["pcre2"].opt_prefix
+    ENV["LIBPCREDIR"] = formula_opt_prefix("pcre2")
     ENV["V"] = "1" # build verbosely
 
     perl_version = Utils.safe_popen_read("perl", "--version")[/v(\d+\.\d+)(?:\.\d+)?/, 1]
@@ -99,13 +104,13 @@ class Git < Formula
       CFLAGS=#{ENV.cflags}
       LDFLAGS=#{ENV.ldflags}
       NO_TCLTK=1
+      NO_RUST=1
     ]
 
     args += if OS.mac?
       %w[NO_OPENSSL=1 APPLE_COMMON_CRYPTO=1]
     else
-      openssl_prefix = Formula["openssl@3"].opt_prefix
-
+      openssl_prefix = dep("openssl").opt_prefix
       %W[NO_APPLE_COMMON_CRYPTO=1 OPENSSLDIR=#{openssl_prefix}]
     end
 
@@ -121,9 +126,7 @@ class Git < Formula
     # Install the macOS keychain credential helper
     if OS.mac?
       cd "contrib/credential/osxkeychain" do
-        system "make", "CC=#{ENV.cc}",
-                       "CFLAGS=#{ENV.cflags}",
-                       "LDFLAGS=#{ENV.ldflags}"
+        system "make", *args
         git_core.install "git-credential-osxkeychain"
         system "make", "clean"
       end
@@ -158,6 +161,7 @@ class Git < Formula
     bash_completion.install "contrib/completion/git-prompt.sh"
     zsh_completion.install "contrib/completion/git-completion.zsh" => "_git"
     cp "#{bash_completion}/git-completion.bash", zsh_completion
+    cp "#{bash_completion}/git-prompt.sh", zsh_completion
 
     (share/"git-core").install "contrib"
 

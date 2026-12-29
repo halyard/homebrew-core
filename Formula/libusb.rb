@@ -1,8 +1,8 @@
 class Libusb < Formula
   desc "Library for USB device access"
   homepage "https://libusb.info/"
-  url "https://github.com/libusb/libusb/releases/download/v1.0.29/libusb-1.0.29.tar.bz2"
-  sha256 "5977fc950f8d1395ccea9bd48c06b3f808fd3c2c961b44b0c2e6e29fc3a70a85"
+  url "https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2"
+  sha256 "fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf"
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
@@ -22,6 +22,8 @@ class Libusb < Formula
   on_linux do
     depends_on "systemd"
   end
+
+  deny_network_access!
 
   def install
     args = %W[--disable-dependency-tracking --prefix=#{prefix}]

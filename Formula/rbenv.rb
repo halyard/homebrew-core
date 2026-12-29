@@ -4,11 +4,14 @@ class Rbenv < Formula
   url "https://github.com/rbenv/rbenv/archive/refs/tags/v1.3.2.tar.gz"
   sha256 "e2104f6472d7a8477409c46d4de39562b4d01899148a3dbed73c1d99a0b4bb2a"
   license "MIT"
+  compatibility_version 1
   head "https://github.com/rbenv/rbenv.git", branch: "master"
 
   depends_on "ruby-build"
 
   uses_from_macos "ruby" => :test
+
+  deny_network_access!
 
   def install
     # Build an `:all` bottle.
@@ -22,7 +25,7 @@ class Rbenv < Formula
     end
 
     # bash completion handled by rbenv-init
-    zsh_completion.install "completions/_rbenv" => "_rbenv"
+    zsh_completion.install "completions/_rbenv"
     prefix.install ["bin", "completions", "libexec", "rbenv.d"]
     man1.install "share/man/man1/rbenv.1"
   end

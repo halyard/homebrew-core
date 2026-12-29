@@ -2,8 +2,9 @@ class Bison < Formula
   desc "Parser generator"
   homepage "https://www.gnu.org/software/bison/"
   # X.Y.9Z are beta releases that sometimes get accidentally uploaded to the release FTP
-  url "https://ftpmirror.gnu.org/gnu/bison/bison-3.8.2.tar.xz"
+  url "https://ftpmirror.gnu.org/bison/bison-3.8.2.tar.xz"
   mirror "https://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.xz"
+  mirror "http://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.xz"
   sha256 "9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2"
   license "GPL-3.0-or-later"
   version_scheme 1
@@ -12,6 +13,8 @@ class Bison < Formula
   keg_only :provided_by_macos
 
   uses_from_macos "m4"
+
+  deny_network_access!
 
   def install
     system "./configure", "--disable-dependency-tracking",
@@ -23,7 +26,7 @@ class Bison < Formula
   end
 
   test do
-    (testpath/"test.y").write <<~EOS
+    (testpath/"test.y").write <<~YACC
       %{ #include <iostream>
          using namespace std;
          extern void yyerror (char *s);
@@ -43,7 +46,7 @@ class Bison < Formula
       void yyerror (char *s) { cout << "fail"; exit(0); }
       int yylex () { cin.get(c); return c; }
       int main() { yyparse(); }
-    EOS
+    YACC
     system bin/"bison", "test.y"
     system ENV.cxx, "test.tab.c", "-o", "test"
     assert_equal "pass", pipe_output("./test", "((()(())))()\n", 0)

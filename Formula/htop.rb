@@ -1,19 +1,23 @@
 class Htop < Formula
   desc "Improved top (interactive process viewer)"
   homepage "https://htop.dev/"
-  url "https://github.com/htop-dev/htop/archive/refs/tags/3.4.1.tar.gz"
-  sha256 "af9ec878f831b7c27d33e775c668ec79d569aa781861c995a0fbadc1bdb666cf"
+  url "https://github.com/htop-dev/htop/releases/download/3.5.3/htop-3.5.3.tar.xz"
+  sha256 "a8b164386494cb85bb255a415a3f5f80afe7a0c4491da5d113b3a0f951087e65"
   license "GPL-2.0-or-later"
-  head "https://github.com/htop-dev/htop.git", branch: "main"
 
   livecheck do
     url :stable
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
-  depends_on "autoconf" => :build
-  depends_on "automake" => :build
-  depends_on "libtool" => :build
+  head do
+    url "https://github.com/htop-dev/htop.git", branch: "main"
+
+    depends_on "autoconf" => :build
+    depends_on "automake" => :build
+    depends_on "libtool" => :build
+  end
+
   depends_on "pkgconf" => :build
   depends_on "ncurses" # enables mouse scroll
 
@@ -21,8 +25,10 @@ class Htop < Formula
     depends_on "lm-sensors"
   end
 
+  deny_network_access!
+
   def install
-    system "./autogen.sh"
+    system "./autogen.sh" if build.head?
     args = ["--prefix=#{prefix}"]
     args << "--enable-sensors" if OS.linux?
     system "./configure", *args

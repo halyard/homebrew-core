@@ -1,14 +1,29 @@
 class Openjph < Formula
   desc "Open-source implementation of JPEG2000 Part-15 (or JPH or HTJ2K)"
   homepage "https://github.com/aous72/OpenJPH"
-  url "https://github.com/aous72/OpenJPH/archive/refs/tags/0.26.3.tar.gz"
-  sha256 "29de006da7f1e8cf0cd7c3ec424cf29103e465052c00b5a5f0ccb7e1f917bb3f"
+  url "https://github.com/aous72/OpenJPH/archive/refs/tags/0.33.0.tar.gz"
+  sha256 "3437f296ff8531b35558650b0ed7fde45cad39394329eef4064a3d4900cf101f"
   license "BSD-2-Clause"
-  compatibility_version 1
+  compatibility_version 8
   head "https://github.com/aous72/OpenJPH.git", branch: "master"
 
   depends_on "cmake" => :build
   depends_on "libtiff"
+
+  resource "homebrew-test.ppm", :test do
+    url "https://raw.githubusercontent.com/aous72/jp2k_test_codestreams/ca2d370/openjph/references/Malamute.ppm"
+    sha256 "e4e36966d68a473a7f5f5719d9e41c8061f2d817f70a7de1c78d7e510a6391ff"
+  end
+
+  # Find Threads in the installed CMake config as targets now link it publicly
+  patch do
+    url "https://github.com/aous72/OpenJPH/commit/3dfa201688b96f3b5dab3057bce89975ba7f2ad5.patch?full_index=1"
+    sha256 "7cfd6ff20a8e86fa17a60132d3c1cacc7bd2c97d6b229cf26d4482488a1374c7"
+    type :unofficial
+    resolves "https://github.com/aous72/OpenJPH/pull/420"
+  end
+
+  deny_network_access!
 
   def install
     ENV["DYLD_LIBRARY_PATH"] = lib.to_s
@@ -23,10 +38,6 @@ class Openjph < Formula
   end
 
   test do
-    resource "homebrew-test.ppm" do
-      url "https://raw.githubusercontent.com/aous72/jp2k_test_codestreams/ca2d370/openjph/references/Malamute.ppm"
-      sha256 "e4e36966d68a473a7f5f5719d9e41c8061f2d817f70a7de1c78d7e510a6391ff"
-    end
     resource("homebrew-test.ppm").stage testpath
 
     system bin/"ojph_compress", "-i", "Malamute.ppm", "-o", "homebrew.j2c"

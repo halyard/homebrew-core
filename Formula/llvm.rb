@@ -6,13 +6,12 @@ class Llvm < Formula
   head "https://github.com/llvm/llvm-project.git", branch: "main"
 
   stable do
-    url "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.0/llvm-project-23.1.0.src.tar.xz"
-    sha256 "ab1f0e3ec52448c33e8782eaf0422504b87c7b016b22514653ee0d8fcee479ff"
+    url "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/llvm-project-23.1.8.src.tar.xz"
+    sha256 "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
 
     # Fix triple config loading for clang-cl
     patch do
-      url "https://github.com/llvm/llvm-project/compare/1381ad497b9a6d3da630cbef53cbfa9ddf117bb6...40a8c7c0ff3f688b690e4c74db734de67f0f89e9.diff"
-      sha256 "f6dafd762737eb79761ab7ef814a9fc802ec4bb8d20f46691f07178053b0eb36"
+      file "Patches/llvm/pull-111397.diff"
       type :unofficial
       resolves "https://github.com/llvm/llvm-project/pull/111397"
     end
@@ -28,7 +27,7 @@ class Llvm < Formula
   # https://llvm.org/docs/GettingStarted.html#requirement
   depends_on "cmake" => :build
   depends_on "ninja" => :build
-  depends_on "python@3.14" => [:build, :test]
+  depends_on "python@3.15" => [:build, :test]
   depends_on "zstd"
 
   uses_from_macos "libedit"
@@ -46,9 +45,9 @@ class Llvm < Formula
     depends_on "zlib-ng-compat"
   end
 
-  def clang_config_file_dir
-    etc/"clang"
-  end
+  def clang_config_file_dir = etc/"clang"
+
+  deny_network_access!
 
   def install
     # The clang bindings need a little help finding keg-only libclang.
@@ -86,6 +85,7 @@ class Llvm < Formula
     # can almost be treated as an entirely different build from llvm.
     ENV.permit_arch_flags
 
+    z3_solver = enable_z3 ? "ON" : "OFF"
     args = %W[
       -DLLVM_ENABLE_PROJECTS=#{projects.join(";")}
       -DLLVM_ENABLE_RUNTIMES=#{runtimes.join(";")}
@@ -95,7 +95,7 @@ class Llvm < Formula
       -DLLVM_ENABLE_EH=OFF
       -DLLVM_ENABLE_FFI=ON
       -DLLVM_ENABLE_RTTI=ON
-      -DLLVM_ENABLE_Z3_SOLVER=#{enable_z3 ? "ON" : "OFF"}
+      -DLLVM_ENABLE_Z3_SOLVER=#{z3_solver}
       -DLLVM_INCLUDE_BENCHMARKS=OFF
       -DLLVM_INCLUDE_DOCS=OFF
       -DLLVM_INCLUDE_TESTS=OFF
@@ -133,6 +133,7 @@ class Llvm < Formula
       libunwind_install_libdir = lib/"unwind"
       libcxx_rpaths = [loader_path, rpath(source: libcxx_install_libdir, target: libunwind_install_libdir)]
 
+      args << "-DCLANG_USE_XCSELECT=ON"
       args << "-DLLVM_BUILD_LLVM_C_DYLIB=ON"
       args << "-DLLVM_ENABLE_LIBCXX=ON"
       args << "-DLIBCXX_ENABLE_VENDOR_AVAILABILITY_ANNOTATIONS=ON"
@@ -192,37 +193,25 @@ class Llvm < Formula
     pgo_build = build.stable? && build.bottle? && OS.mac? && !versioned_formula?
     lto_build = pgo_build && OS.mac?
 
-    if ENV.cflags.present?
-      args << "-DCMAKE_C_FLAGS=#{ENV.cflags}" unless pgo_build
-      runtimes_cmake_args << "-DCMAKE_C_FLAGS=#{ENV.cflags}"
-      builtins_cmake_args << "-DCMAKE_C_FLAGS=#{ENV.cflags}"
-    end
-
-    if ENV.cxxflags.present?
-      args << "-DCMAKE_CXX_FLAGS=#{ENV.cxxflags}" unless pgo_build
-      runtimes_cmake_args << "-DCMAKE_CXX_FLAGS=#{ENV.cxxflags}"
-      builtins_cmake_args << "-DCMAKE_CXX_FLAGS=#{ENV.cxxflags}"
-    end
-
-    args << "-DRUNTIMES_CMAKE_ARGS=#{runtimes_cmake_args.join(";")}" if runtimes_cmake_args.present?
-    args << "-DBUILTINS_CMAKE_ARGS=#{builtins_cmake_args.join(";")}" if builtins_cmake_args.present?
-
     llvmpath = buildpath/"llvm"
     if pgo_build
       # We build LLVM a few times first for optimisations. See
       # https://github.com/Homebrew/homebrew-core/issues/77975
-
       # PGO build adapted from:
       # https://llvm.org/docs/HowToBuildWithPGO.html#building-clang-with-pgo
       # https://github.com/llvm/llvm-project/blob/33ba8bd2/llvm/utils/collect_and_build_with_pgo.py
       # https://github.com/facebookincubator/BOLT/blob/01f471e7/docs/OptimizingClang.md
+      stage1 = buildpath/"stage1"
+      stage2 = buildpath/"stage2"
+      stage2_profdata = buildpath/"stage2-profdata"
 
       # We build the basic parts of a toolchain to profile.
       # The extra targets on macOS are part of a default Compiler-RT build.
-      extra_args = [
-        "-DLLVM_TARGETS_TO_BUILD=Native#{";AArch64;ARM;X86" if OS.mac?}",
-        "-DLLVM_ENABLE_PROJECTS=clang;lld",
-        "-DLLVM_ENABLE_RUNTIMES=compiler-rt",
+      extra_targets = ";AArch64;ARM;X86" if OS.mac?
+      extra_args = %W[
+        -DLLVM_TARGETS_TO_BUILD=Native#{extra_targets}
+        -DLLVM_ENABLE_PROJECTS=clang;lld
+        -DLLVM_ENABLE_RUNTIMES=compiler-rt
       ]
 
       # Our stage1 compiler includes the minimum necessary to bootstrap.
@@ -235,7 +224,7 @@ class Llvm < Formula
 
         args << "-DLLVM_ENABLE_LTO=Thin" if lto_build
         # LTO creates object files not recognised by Apple libtool.
-        args << "-DCMAKE_LIBTOOL=#{llvmpath}/stage1/bin/llvm-libtool-darwin"
+        args << "-DCMAKE_LIBTOOL=#{stage1}/bin/llvm-libtool-darwin"
 
         # These are needed to enable LTO.
         ["llvm-libtool-darwin", "LTO"]
@@ -257,15 +246,13 @@ class Llvm < Formula
       # and use system Clang instead, but this stage does not take too long, and we want
       # to avoid incompatibilities from generating profile data with a newer Clang than
       # the one we consume the data with.
-      mkdir llvmpath/"stage1" do
-        system "cmake", "-G", "Ninja", "..", *extra_args, *std_cmake_args
-        system "cmake", "--build", ".", "--target", *stage1_targets
-      end
+      system "cmake", "-S", llvmpath, "-B", stage1, "-G", "Ninja", *extra_args, *std_cmake_args
+      system "cmake", "--build", stage1, "--target", *stage1_targets
 
       # Barring the stage where we generate the profile data, there is no benefit to
       # rebuilding these.
-      extra_args << "-DCLANG_TABLEGEN=#{llvmpath}/stage1/bin/clang-tblgen"
-      extra_args << "-DLLVM_TABLEGEN=#{llvmpath}/stage1/bin/llvm-tblgen"
+      extra_args << "-DCLANG_TABLEGEN=#{stage1}/bin/clang-tblgen"
+      extra_args << "-DLLVM_TABLEGEN=#{stage1}/bin/llvm-tblgen"
 
       if OS.linux?
         # Make sure brewed glibc will be used if it is installed.
@@ -275,7 +262,7 @@ class Llvm < Formula
         ]
         linux_linker_flags = linux_library_paths.map { |path| "-L#{path} -Wl,-rpath,#{path}" }
         # Add opt_libs for dependencies to RPATH.
-        linux_linker_flags += deps.map(&:to_formula).map { |dep| "-Wl,-rpath,#{dep.opt_lib}" }
+        linux_linker_flags += deps.map { |dep| "-Wl,-rpath,#{dep.opt_lib}" }
 
         [args, extra_args].each do |arg_array|
           # Add the linker paths to the arguments passed to the temporary compilers and installed toolchain.
@@ -299,80 +286,83 @@ class Llvm < Formula
         extra_args << "-DCMAKE_CXX_FLAGS=#{cxxflags.join(" ")}"
       end
 
+      # LLVM Profile runs out of static counters
+      # https://reviews.llvm.org/D92669, https://reviews.llvm.org/D93281
+      # Without this, the build produces many warnings of the form
+      # LLVM Profile Warning: Unable to track new values: Running out of static counters.
+      instrumented_cflags = cflags + %w[-Xclang -mllvm -Xclang -vp-counters-per-site=6]
+      instrumented_cxxflags = cxxflags + %w[-Xclang -mllvm -Xclang -vp-counters-per-site=6]
+      instrumented_extra_args = extra_args.reject { |s| s[/CMAKE_C(XX)?_FLAGS/] }
+
       # Next, build an instrumented stage2 compiler
-      mkdir llvmpath/"stage2" do
-        # LLVM Profile runs out of static counters
-        # https://reviews.llvm.org/D92669, https://reviews.llvm.org/D93281
-        # Without this, the build produces many warnings of the form
-        # LLVM Profile Warning: Unable to track new values: Running out of static counters.
-        instrumented_cflags = cflags + %w[-Xclang -mllvm -Xclang -vp-counters-per-site=6]
-        instrumented_cxxflags = cxxflags + %w[-Xclang -mllvm -Xclang -vp-counters-per-site=6]
-        instrumented_extra_args = extra_args.reject { |s| s[/CMAKE_C(XX)?_FLAGS/] }
-
-        system "cmake", "-G", "Ninja", "..",
-                        "-DCMAKE_C_COMPILER=#{llvmpath}/stage1/bin/clang",
-                        "-DCMAKE_CXX_COMPILER=#{llvmpath}/stage1/bin/clang++",
-                        "-DLLVM_BUILD_INSTRUMENTED=IR",
-                        "-DLLVM_BUILD_RUNTIME=NO",
-                        "-DCMAKE_C_FLAGS=#{instrumented_cflags.join(" ")}",
-                        "-DCMAKE_CXX_FLAGS=#{instrumented_cxxflags.join(" ")}",
-                        *instrumented_extra_args, *std_cmake_args
-        system "cmake", "--build", ".", "--target", "clang", "lld", "runtimes"
-
+      system "cmake", "-S", llvmpath, "-B", stage2, "-G", "Ninja",
+                      "-DCMAKE_C_COMPILER=#{stage1}/bin/clang",
+                      "-DCMAKE_CXX_COMPILER=#{stage1}/bin/clang++",
+                      "-DLLVM_BUILD_INSTRUMENTED=IR",
+                      "-DLLVM_BUILD_RUNTIME=NO",
+                      "-DCMAKE_C_FLAGS=#{instrumented_cflags.join(" ")}",
+                      "-DCMAKE_CXX_FLAGS=#{instrumented_cxxflags.join(" ")}",
+                      *instrumented_extra_args, *std_cmake_args
+      system "cmake", "--build", stage2, "--target", "clang", "lld", "runtimes"
+      begin
         # We run some `check-*` targets to increase profiling
         # coverage. These do not need to succeed.
         # NOTE: If using `Unix Makefiles` generator, `-k 0` needs to replaced with `--keep-going`.
-        begin
-          system "cmake", "--build", ".", "--target", "check-clang", "check-llvm", "--", "-k", "0"
-        rescue BuildError
-          nil
-        end
+        system "cmake", "--build", stage2, "--target", "check-clang", "check-llvm", "--", "-k", "0"
+      rescue BuildError
+        nil
       end
 
       # Then, generate the profile data
-      mkdir llvmpath/"stage2-profdata" do
-        system "cmake", "-G", "Ninja", "..",
-                        "-DCMAKE_C_COMPILER=#{llvmpath}/stage2/bin/clang",
-                        "-DCMAKE_CXX_COMPILER=#{llvmpath}/stage2/bin/clang++",
-                        "-DLLVM_BUILD_RUNTIMES=OFF",
-                        *extra_args.reject { |s| s["TABLEGEN"] },
-                        *std_cmake_args
-
+      system "cmake", "-S", llvmpath, "-B", stage2_profdata, "-G", "Ninja",
+                      "-DCMAKE_C_COMPILER=#{stage2}/bin/clang",
+                      "-DCMAKE_CXX_COMPILER=#{stage2}/bin/clang++",
+                      "-DLLVM_BUILD_RUNTIMES=OFF",
+                      *extra_args.reject { |s| s["TABLEGEN"] },
+                      *std_cmake_args
+      begin
         # This build is for profiling, so it is safe to ignore errors.
         # NOTE: If using `Unix Makefiles` generator, `-k 0` needs to replaced with `--keep-going`.
-        begin
-          system "cmake", "--build", ".", "--", "-k", "0"
-        rescue BuildError
-          nil
-        end
+        system "cmake", "--build", stage2_profdata, "--", "-k", "0"
+      rescue BuildError
+        nil
       end
 
       # Merge the generated profile data
-      profpath = llvmpath/"stage2/profiles"
+      profpath = stage2/"profiles"
       pgo_profile = profpath/"pgo_profile.prof"
-      system llvmpath/"stage1/bin/llvm-profdata", "merge", "-output=#{pgo_profile}", *profpath.glob("*.profraw")
+      system stage1/"bin/llvm-profdata", "merge", "-output=#{pgo_profile}", *profpath.glob("*.profraw")
 
       # Make sure to build with our profiled compiler and use the profile data
-      args << "-DCMAKE_C_COMPILER=#{llvmpath}/stage1/bin/clang"
-      args << "-DCMAKE_CXX_COMPILER=#{llvmpath}/stage1/bin/clang++"
+      args << "-DCMAKE_C_COMPILER=#{stage1}/bin/clang"
+      args << "-DCMAKE_CXX_COMPILER=#{stage1}/bin/clang++"
       args << "-DLLVM_PROFDATA_FILE=#{pgo_profile}"
       # `llvm-tblgen` is an install target, so let's build that.
-      args << "-DCLANG_TABLEGEN=#{llvmpath}/stage1/bin/clang-tblgen"
+      args << "-DCLANG_TABLEGEN=#{stage1}/bin/clang-tblgen"
 
       # Silence some warnings
-      cflags << "-Wno-backend-plugin"
-      cxxflags << "-Wno-backend-plugin"
-
-      args << "-DCMAKE_C_FLAGS=#{cflags.join(" ")}"
-      args << "-DCMAKE_CXX_FLAGS=#{cxxflags.join(" ")}"
+      ENV.append_to_cflags "-Wno-backend-plugin"
     end
+
+    if ENV.cflags.present?
+      args << "-DCMAKE_C_FLAGS=#{ENV.cflags}"
+      runtimes_cmake_args << "-DCMAKE_C_FLAGS=#{ENV.cflags}"
+      builtins_cmake_args << "-DCMAKE_C_FLAGS=#{ENV.cflags}"
+    end
+
+    if ENV.cxxflags.present?
+      args << "-DCMAKE_CXX_FLAGS=#{ENV.cxxflags}"
+      runtimes_cmake_args << "-DCMAKE_CXX_FLAGS=#{ENV.cxxflags}"
+      builtins_cmake_args << "-DCMAKE_CXX_FLAGS=#{ENV.cxxflags}"
+    end
+
+    args << "-DRUNTIMES_CMAKE_ARGS=#{runtimes_cmake_args.join(";")}" if runtimes_cmake_args.present?
+    args << "-DBUILTINS_CMAKE_ARGS=#{builtins_cmake_args.join(";")}" if builtins_cmake_args.present?
 
     # Now, we can build.
-    mkdir llvmpath/"build" do
-      system "cmake", "-G", "Ninja", "..", *(std_cmake_args + args)
-      system "cmake", "--build", "."
-      system "cmake", "--build", ".", "--target", "install"
-    end
+    system "cmake", "-S", llvmpath, "-B", "build", "-G", "Ninja", *args, *std_cmake_args
+    system "cmake", "--build", "build"
+    system "cmake", "--build", "build", "--target", "install"
 
     clang_config_file_dir.mkpath
     touch clang_config_file_dir/".keepme"
@@ -404,15 +394,6 @@ class Llvm < Formula
 
       # Install a major-versioned symlink that can be used across minor/patch version upgrades.
       xctoolchain.parent.install_symlink xctoolchain.basename.to_s => "LLVM#{soversion}.xctoolchain"
-
-      # Write config files for each macOS major version so that this works across OS upgrades.
-      MacOSVersion::SYMBOLS.each_value do |v|
-        macos_version = MacOSVersion.new(v)
-        write_config_files(macos_version, MacOSVersion.kernel_major_version(macos_version), Hardware::CPU.arch)
-      end
-
-      # Also write an unversioned config file as fallback
-      write_config_files("", "", Hardware::CPU.arch)
     end
 
     # Install Vim plugins
@@ -434,42 +415,54 @@ class Llvm < Formula
 
     return unless lto_build
 
-    # Convert LTO-generated bitcode in our static archives to MachO. Adapted from Fedora:
-    # https://src.fedoraproject.org/rpms/redhat-rpm-config/blob/rawhide/f/brp-llvm-compile-lto-elf
+    # Convert LTO-generated bitcode in our static archives to Mach-O.
+    # Archives with unique member names keep flat extraction and replacement.
+    # Only archives containing duplicate names require per-occurrence extraction
+    # and rebuilding: flat extraction overwrites same-named members, while
+    # `llvm-ar r` replaces only the first matching member.
+    #
+    # Adapted from Fedora:
+    # https://src.fedoraproject.org/rpms/redhat-rpm-config/blob/1c5e204554732b224956618610a990e7acd74f62/f/brp-llvm-compile-lto-elf
     lib.glob("*.a").each do |static_archive|
       mktemp do
-        system bin/"llvm-ar", "x", static_archive
-        rebuilt_files = []
+        members = Utils.safe_popen_read(bin/"llvm-ar", "t", static_archive).split("\n")
+        has_duplicates = members.uniq.length != members.length
 
-        Pathname.glob("*.o").each do |bc_file|
-          file_type = Utils.safe_popen_read("file", "--brief", bc_file)
-          next unless file_type.match?(/^LLVM (IR )?bitcode/)
-
-          rebuilt_files << bc_file
-          system bin/"clang", "-fno-lto", "-Wno-unused-command-line-argument",
-                              "-x", "ir", bc_file, "-c", "-o", bc_file
+        member_files = if has_duplicates
+          occurrences = Hash.new(0)
+          members.each_with_index.map do |member, index|
+            member_dir = Pathname.pwd/index.to_s
+            member_dir.mkpath
+            occurrences[member] += 1
+            system bin/"llvm-ar", "xN", occurrences[member].to_s, static_archive, member,
+                   "--output=#{member_dir}"
+            member_dir/member
+          end
+        else
+          system bin/"llvm-ar", "x", static_archive
+          Pathname.glob("*.o")
         end
 
-        system bin/"llvm-ar", "r", static_archive, *rebuilt_files if rebuilt_files.present?
+        converted_files = member_files.select do |bc_file|
+          file_type = Utils.safe_popen_read("file", "--brief", bc_file)
+          next false unless file_type.match?(/^LLVM (IR )?bitcode/)
+
+          # Clang defaults to `-O0`, so match the optimisation level of the LTO build.
+          system bin/"clang", "-O3", "-fno-lto", "-Wno-unused-command-line-argument",
+                              "-x", "ir", bc_file, "-c", "-o", bc_file
+          true
+        end
+        next if converted_files.empty?
+
+        if has_duplicates
+          rebuilt_archive = Pathname.pwd/static_archive.basename
+          system bin/"llvm-ar", "qcs", rebuilt_archive, *member_files
+          mv rebuilt_archive, static_archive
+        else
+          system bin/"llvm-ar", "r", static_archive, *converted_files
+        end
       end
     end
-  end
-
-  # We use the extra layer of indirection in `arch` because the FormulaAudit/OnSystemConditionals
-  # doesn't want to let us use `Hardware::CPU.arch` outside of `install` or `post_install` blocks.
-  def write_config_files(macos_version, kernel_version, arch)
-    require "utils/clang"
-
-    Utils::Clang.write_system_config_files(
-      config_dir:     clang_config_file_dir,
-      macos_version:,
-      kernel_version:,
-      arch:,
-    )
-  end
-
-  post_install_steps do
-    configure_clang_system
   end
 
   def caveats
@@ -488,20 +481,22 @@ class Llvm < Formula
     on_macos do
       s += <<~EOS
 
-        Using `clang`, `clang++`, etc., requires a CLT installation at `/Library/Developer/CommandLineTools`.
-        If you don't want to install the CLT, you can write appropriate configuration files pointing to your
-        SDK at ~/.config/clang.
+        To use `clang` or `clang++`, install the Command Line Tools at
+        `/Library/Developer/CommandLineTools` or specify your SDK path in
+        Clang's configuration files in ~/.config/clang.
 
-        To use the bundled libunwind please use the following LDFLAGS:
+        Use the versions of libunwind and libc++ provided by macOS unless
+        your project requires LLVM's bundled libraries.
+
+        For LLVM's libunwind alone, set:
           LDFLAGS="-L#{opt_lib}/unwind -lunwind"
 
-        To use the bundled libc++ please use the following LDFLAGS:
+        For LLVM's libc++ and libunwind, set:
           LDFLAGS="-L#{opt_lib}/c++ -L#{opt_lib}/unwind -lunwind"
-        Features newer than system libc++ will require the following define to enable
-        (support for this may be removed in a future major LLVM release):
-          CPPFLAGS="-D_LIBCPP_DISABLE_AVAILABILITY"
 
-        NOTE: You probably want to use the libunwind and libc++ provided by macOS unless you know what you're doing.
+        To use features newer than the system libc++, also set:
+          CPPFLAGS="-D_LIBCPP_DISABLE_AVAILABILITY"
+        A future major LLVM release may drop support for this flag.
       EOS
     end
 
@@ -532,6 +527,24 @@ class Llvm < Formula
     assert_equal "-lLLVM-#{soversion}", shell_output("#{bin}/llvm-config --libs").chomp
     assert_equal (lib/shared_library("libLLVM-#{soversion}")).to_s,
                  shell_output("#{bin}/llvm-config --libfiles").chomp
+
+    if OS.mac?
+      # Regression: duplicate archive members must all be converted from bitcode to Mach-O.
+      # Assumes clang/lib/Driver/ToolChains/{AMDGPU.cpp, Arch/AMDGPU.cpp} produce exactly
+      # two AMDGPU.cpp.o members in libclangDriver.a. Upstream source/target restructuring
+      # or object-naming changes may invalidate the archive name, member name, or count.
+      archive = lib/"libclangDriver.a"
+      member = "AMDGPU.cpp.o"
+      members = Utils.safe_popen_read(bin/"llvm-ar", "t", archive).split("\n")
+      assert_equal 2, members.count(member)
+
+      (1..2).each do |instance|
+        mkdir testpath/"archive-member-#{instance}" do
+          system bin/"llvm-ar", "xN", instance.to_s, archive, member
+          assert_match(/^Mach-O/, Utils.safe_popen_read("file", "--brief", member))
+        end
+      end
+    end
 
     (testpath/"test.c").write <<~'C'
       #include <stdio.h>
@@ -569,7 +582,8 @@ class Llvm < Formula
       # Testing Command Line Tools
       if OS.mac? && MacOS::CLT.installed?
         toolchain_path = "/Library/Developer/CommandLineTools"
-        cpp_base = (MacOS.version >= :big_sur) ? MacOS::CLT.sdk_path : toolchain_path
+        cpp_base = toolchain_path
+        cpp_base = MacOS::CLT.sdk_path if MacOS.version >= :big_sur
         system bin/"clang++", "-v",
                "--no-default-config",
                "-isysroot", MacOS::CLT.sdk_path,
@@ -607,7 +621,11 @@ class Llvm < Formula
 
       # Testing Xcode
       if OS.mac? && MacOS::Xcode.installed?
-        cpp_base = (MacOS::Xcode.version >= "12.5") ? MacOS::Xcode.sdk_path : MacOS::Xcode.toolchain_path
+        cpp_base = if MacOS::Xcode.version >= "12.5"
+          MacOS::Xcode.sdk_path
+        else
+          MacOS::Xcode.toolchain_path
+        end
         system bin/"clang++", "-v",
                "--no-default-config",
                "-isysroot", MacOS::Xcode.sdk_path,
@@ -625,7 +643,8 @@ class Llvm < Formula
 
       # link against installed libc++
       # related to https://github.com/Homebrew/legacy-homebrew/issues/47149
-      cxx_libdir = OS.mac? ? opt_lib/"c++" : opt_lib
+      cxx_libdir = opt_lib
+      cxx_libdir /= "c++" if OS.mac?
       system bin/"clang++", "-v",
              "-isystem", "#{opt_include}/c++/v1",
              "-std=c++11", "-stdlib=libc++", "test.cpp", "-o", "testlibc++",
@@ -791,11 +810,5 @@ class Llvm < Formula
         end
       end
     end
-
-    return if OS.linux?
-    return unless clang_config_file_dir.exist? # https://github.com/Homebrew/homebrew-test-bot/issues/805
-
-    assert_match("Configuration file: #{opt_prefix}/etc/clang/",
-                 shell_output("#{opt_bin}/clang --version -no-canonical-prefixes"))
   end
 end

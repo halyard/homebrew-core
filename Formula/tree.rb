@@ -6,6 +6,8 @@ class Tree < Formula
   license "GPL-2.0-or-later"
   compatibility_version 1
 
+  deny_network_access!
+
   def install
     system "make", "install", "PREFIX=#{prefix}", "MANDIR=#{man}"
   end

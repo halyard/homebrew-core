@@ -1,26 +1,24 @@
 class Maturin < Formula
   desc "Build and publish Rust crates as Python packages"
   homepage "https://github.com/PyO3/maturin"
-  url "https://github.com/PyO3/maturin/archive/refs/tags/v1.12.6.tar.gz"
-  sha256 "d9fb69fb10a4574032feb93da3f98cbfbf4e652340135c968781845aa1f53147"
+  url "https://github.com/PyO3/maturin/archive/refs/tags/v1.17.3.tar.gz"
+  sha256 "d5ba11e9c549415fb8997c5d3cc2576d13a3d0f6c1293d1c330f080abed63d23"
   license any_of: ["Apache-2.0", "MIT"]
+  compatibility_version 1
   head "https://github.com/PyO3/maturin.git", branch: "main"
 
   depends_on "pkgconf" => :build
   depends_on "rust" => [:build, :test]
-  depends_on "python@3.14" => :test
+  depends_on "python@3.15" => :test
   depends_on "xz"
 
-  def install
-    # Work around an Xcode 15 linker issue which causes linkage against LLVM's
-    # libunwind due to it being present in a library search path.
-    if DevelopmentTools.clang_build_version >= 1500
-      ENV.remove "HOMEBREW_LIBRARY_PATHS",
-                 recursive_dependencies.find { |d| d.name.match?(/^llvm(@\d+)?$/) }
-                                       .to_formula
-                                       .opt_lib
-    end
+  deny_network_access!
 
+  def fetch
+    system "cargo", "fetch", *std_cargo_fetch_args
+  end
+
+  def install
     system "cargo", "install", *std_cargo_args
     generate_completions_from_executable(bin/"maturin", "completions")
 
@@ -38,10 +36,11 @@ class Maturin < Formula
   end
 
   test do
-    python3 = "python3.14"
-    system "cargo", "init", "--name=brew", "--bin"
-    system bin/"maturin", "build", "-o", "dist", "--compatibility", "off"
-    system python3, "-m", "pip", "install", "brew", "--prefix=./dist", "--no-index", "--find-links=./dist"
-    system python3, "-c", "import maturin"
+    system "cargo", "init", "homebrew", "--name=brew", "--bin"
+    cd "homebrew" do
+      system bin/"maturin", "build", "-o", "dist", "--compatibility", "off"
+      system python3, "-m", "pip", "install", "brew", "--prefix=./dist", "--no-index", "--find-links=./dist"
+      system python3, "-c", "import maturin"
+    end
   end
 end

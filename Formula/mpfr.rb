@@ -1,7 +1,7 @@
 class Mpfr < Formula
   desc "C library for multiple-precision floating-point computations"
   homepage "https://www.mpfr.org/"
-  url "https://ftpmirror.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz"
+  url "https://ftpmirror.gnu.org/mpfr/mpfr-4.2.2.tar.xz"
   mirror "https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz"
   sha256 "b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01"
   license "LGPL-3.0-or-later"
@@ -34,6 +34,8 @@ class Mpfr < Formula
     depends_on "texinfo" => :build
   end
 
+  deny_network_access!
+
   def install
     system "./autogen.sh" if build.head?
 
@@ -63,7 +65,7 @@ class Mpfr < Formula
         return 0;
       }
     C
-    system ENV.cc, "test.c", "-L#{lib}", "-L#{Formula["gmp"].opt_lib}",
+    system ENV.cc, "test.c", "-L#{lib}", "-L#{formula_opt_lib("gmp")}",
                    "-lgmp", "-lmpfr", "-o", "test"
     system "./test"
   end

@@ -11,6 +11,8 @@ class Mpdecimal < Formula
     regex(/href=.*?mpdecimal[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  deny_network_access!
+
   def install
     ENV.append "LDFLAGS", "-Wl,-rpath,#{rpath}"
     ENV.append "LDXXFLAGS", "-Wl,-rpath,#{rpath}"

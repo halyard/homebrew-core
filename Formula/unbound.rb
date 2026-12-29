@@ -1,8 +1,8 @@
 class Unbound < Formula
   desc "Validating, recursive, caching DNS resolver"
   homepage "https://www.unbound.net"
-  url "https://nlnetlabs.nl/downloads/unbound/unbound-1.24.2.tar.gz"
-  sha256 "44e7b53e008a6dcaec03032769a212b46ab5c23c105284aa05a4f3af78e59cdb"
+  url "https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz"
+  sha256 "9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04"
   license "BSD-3-Clause"
   compatibility_version 1
   head "https://github.com/NLnetLabs/unbound.git", branch: "master"
@@ -17,22 +17,30 @@ class Unbound < Formula
 
   depends_on "libevent"
   depends_on "libnghttp2"
-  depends_on "openssl@3"
+  depends_on "openssl@4"
 
   uses_from_macos "expat"
 
+  deny_network_access!
+
   def install
-    expat_prefix = OS.mac? ? "#{MacOS.sdk_for_formula(self).path}/usr" : Formula["expat"].opt_prefix
+    expat_prefix = if OS.mac?
+      sdk_path = MacOS.sdk_for_formula(self).path
+      "#{sdk_path}/usr"
+    else
+      formula_opt_prefix("expat")
+    end
+    openssl_prefix = dep("openssl").opt_prefix
     args = %W[
       --prefix=#{prefix}
       --sysconfdir=#{etc}
       --enable-event-api
       --enable-tfo-client
       --enable-tfo-server
-      --with-libevent=#{Formula["libevent"].opt_prefix}
+      --with-libevent=#{formula_opt_prefix("libevent")}
       --with-libexpat=#{expat_prefix}
-      --with-libnghttp2=#{Formula["libnghttp2"].opt_prefix}
-      --with-ssl=#{Formula["openssl@3"].opt_prefix}
+      --with-libnghttp2=#{formula_opt_prefix("libnghttp2")}
+      --with-ssl=#{openssl_prefix}
     ]
 
     system "./configure", *args
@@ -42,13 +50,11 @@ class Unbound < Formula
     system "make", "install"
   end
 
-  def post_install
-    conf = etc/"unbound/unbound.conf"
-    return unless conf.exist?
-    return unless conf.read.include?('username: "@@HOMEBREW-UNBOUND-USER@@"')
-
-    inreplace conf, 'username: "@@HOMEBREW-UNBOUND-USER@@"',
-                    "username: \"#{ENV["USER"]}\""
+  post_install_steps do
+    if_path_exists "{{etc}}/unbound/unbound.conf" do
+      inreplace "unbound/unbound.conf", 'username: "@@HOMEBREW-UNBOUND-USER@@"', 'username: "{{user}}"',
+                base: :etc, audit_result: false
+    end
   end
 
   service do

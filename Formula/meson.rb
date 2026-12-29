@@ -1,16 +1,18 @@
 class Meson < Formula
   desc "Fast and user friendly build system"
   homepage "https://mesonbuild.com/"
-  url "https://github.com/mesonbuild/meson/releases/download/1.10.2/meson-1.10.2.tar.gz"
-  sha256 "7890287d911dd4ee1ebd0efb61ed0321bfcd87c725df923a837cf90c6508f96b"
+  url "https://github.com/mesonbuild/meson/releases/download/1.13.1/meson-1.13.1.tar.gz"
+  sha256 "5d9174368bcbd90902a8283311ac28f8d8a4aca7e0a01a8da4d547917add3cf2"
   license "Apache-2.0"
+  compatibility_version 1
   head "https://github.com/mesonbuild/meson.git", branch: "master"
 
   depends_on "ninja"
-  depends_on "python@3.14"
+  depends_on "python@3.15"
+
+  allow_network_access! :build
 
   def install
-    python3 = "python3.14"
     system python3, "-m", "pip", "install", *std_pip_args(build_isolation: true), "."
 
     bash_completion.install "data/shell-completions/bash/meson"
@@ -28,6 +30,7 @@ class Meson < Formula
       dependencies/cuda.py
       dependencies/misc.py
       dependencies/qt.py
+      mdevenv.py
       options.py
       scripts/python_info.py
       utils/universal.py

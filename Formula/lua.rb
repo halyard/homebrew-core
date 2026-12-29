@@ -1,8 +1,8 @@
 class Lua < Formula
   desc "Powerful, lightweight programming language"
   homepage "https://www.lua.org/"
-  url "https://www.lua.org/ftp/lua-5.5.0.tar.gz"
-  sha256 "57ccc32bbbd005cab75bcc52444052535af691789dba2b9016d5c50640d68b3d"
+  url "https://www.lua.org/ftp/lua-5.5.1.tar.gz"
+  sha256 "1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"
   license "MIT"
   compatibility_version 1
 
@@ -14,9 +14,10 @@ class Lua < Formula
   # Be sure to build a dylib, or else runtime modules will pull in another static copy of liblua = crashy
   # See: https://github.com/Homebrew/legacy-homebrew/pull/5043
   patch do
-    url "https://raw.githubusercontent.com/Homebrew/homebrew-core/cd752b79c8dc7106cef6c95404308c1b1c400770/Patches/lua/lua-shared.patch"
-    sha256 "7774de7be06126805f189d321bcee595a676858c52d26f6777c79f5c1d789975"
+    file "Patches/lua/lua-shared.patch"
   end
+
+  deny_network_access!
 
   def install
     # Fix: /usr/bin/ld: lapi.o: relocation R_X86_64_32 against `luaO_nilobject_' can not be used
@@ -30,6 +31,7 @@ class Lua < Formula
     # Fix path in the config header
     inreplace "src/luaconf.h", "/usr/local", HOMEBREW_PREFIX
 
+    platform = OS.mac? ? "macosx" : "linux"
     args = %W[
       CC=#{ENV.cc}
       INSTALL_INC=#{include}/lua
@@ -37,7 +39,7 @@ class Lua < Formula
       INSTALL_TOP=#{prefix}
       MYCFLAGS=#{ENV.cflags}
       MYLDFLAGS=#{ENV.ldflags}
-      PLAT=#{OS.mac? ? "macosx" : "linux"}
+      PLAT=#{platform}
     ]
 
     system "make", *args
@@ -47,11 +49,12 @@ class Lua < Formula
     # We ship our own pkg-config file as Lua no longer provide them upstream.
     libs = %w[-llua -lm]
     libs << "-ldl" if OS.linux?
-    (lib/"pkgconfig/lua.pc").write <<~EOS
+    install_prefix = versioned_formula? ? opt_prefix : HOMEBREW_PREFIX
+    (lib/"pkgconfig/lua.pc").write <<~PC
       V=#{version.major_minor}
       R=#{version}
 
-      prefix=#{versioned_formula? ? opt_prefix : HOMEBREW_PREFIX}
+      prefix=#{install_prefix}
       INSTALL_BIN=${prefix}/bin
       INSTALL_INC=${prefix}/include/lua
       INSTALL_LIB=${prefix}/lib
@@ -68,7 +71,7 @@ class Lua < Formula
       Requires:
       Libs: -L${libdir} #{libs.join(" ")}
       Cflags: -I${includedir}
-    EOS
+    PC
 
     # Fix some software potentially hunting for different pc names.
     bin.install_symlink "lua" => "lua#{version.major_minor}"

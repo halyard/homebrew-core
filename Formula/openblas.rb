@@ -1,8 +1,8 @@
 class Openblas < Formula
   desc "Optimized BLAS library"
   homepage "https://www.openblas.net/"
-  url "https://github.com/OpenMathLib/OpenBLAS/archive/refs/tags/v0.3.32.tar.gz"
-  sha256 "f8a1138e01fddca9e4c29f9684fd570ba39dedc9ca76055e1425d5d4b1a4a766"
+  url "https://github.com/OpenMathLib/OpenBLAS/archive/refs/tags/v0.3.34.tar.gz"
+  sha256 "cd7e129868320cc2d033afa920e31202dfe0b8066a5b66661900ccc0f197dfed"
   # The main license is BSD-3-Clause. Additionally,
   # 1. OpenBLAS is based on GotoBLAS2 so some code is under original BSD-2-Clause-Views
   # 2. lapack-netlib/ is a bundled LAPACK so it is BSD-3-Clause-Open-MPI
@@ -26,18 +26,20 @@ class Openblas < Formula
     depends_on "libomp"
   end
 
+  deny_network_access!
+
   def install
     # Workaround to use Apple Clang, GCC gfortran and link to `libomp`. We do not
     # want to link GCC's libgomp as it will cause dependents to mix multiple OpenMP:
     # https://cpufun.substack.com/p/is-mixing-openmp-runtimes-safe
     if ENV.compiler == :clang
       inreplace "Makefile.install" do |s|
-        s.gsub! ":= -fopenmp", ":= -I#{Formula["libomp"].opt_include} -Xpreprocessor -fopenmp"
-        s.gsub! "+= -lgomp", "+= -L#{Formula["libomp"].opt_lib} -lomp"
+        s.gsub! ":= -fopenmp", ":= -I#{formula_opt_include("libomp")} -Xpreprocessor -fopenmp"
+        s.gsub! "+= -lgomp", "+= -L#{formula_opt_lib("libomp")} -lomp"
       end
       inreplace "Makefile.system" do |s|
         s.gsub! "+= -fopenmp", "+= -Xpreprocessor -fopenmp"
-        s.gsub! "+= -lgfortran", "+= -L#{Formula["gcc"].opt_lib}/gcc/current -lgfortran"
+        s.gsub! "+= -lgfortran", "+= -L#{formula_opt_lib("gcc")}/gcc/current -lgfortran"
       end
     end
 
@@ -76,8 +78,8 @@ class Openblas < Formula
   test do
     if OS.mac?
       require "utils/linkage"
-      libgomp = Formula["gcc"].opt_lib/"gcc/current/libgomp.dylib"
-      libomp = Formula["libomp"].opt_lib/"libomp.dylib"
+      libgomp = formula_opt_lib("gcc")/"gcc/current/libgomp.dylib"
+      libomp = formula_opt_lib("libomp")/"libomp.dylib"
       refute Utils.binary_linked_to_library?(lib/"libopenblas.dylib", libgomp), "Unwanted linkage to libgomp!"
       assert Utils.binary_linked_to_library?(lib/"libopenblas.dylib", libomp), "Missing linkage to libomp!"
     end
@@ -109,7 +111,7 @@ class Openblas < Formula
     cp_r pkgshare/"cpp_thread_test/.", testpath
     ENV.prepend_path "PKG_CONFIG_PATH", lib/"pkgconfig" if OS.mac?
     flags = shell_output("pkgconf --cflags --libs openblas").chomp.split
-    flags += %W[-L#{Formula["libomp"].lib} -lomp] if OS.mac?
+    flags += %W[-L#{formula_opt_lib("libomp")} -lomp] if OS.mac?
 
     %w[dgemm_thread_safety dgemv_thread_safety].each do |test|
       inreplace "#{test}.cpp", '"../cblas.h"', '"cblas.h"'

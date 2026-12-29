@@ -6,6 +6,7 @@ class Unzip < Formula
   sha256 "036d96991646d0449ed0aa952e4fbe21b476ce994abc276e49d30e686708bd37"
   license "Info-ZIP"
   revision 8
+  compatibility_version 1
 
   livecheck do
     url :stable
@@ -22,6 +23,10 @@ class Unzip < Formula
   patch do
     url "https://archive.ubuntu.com/ubuntu/pool/main/u/unzip/unzip_6.0-28ubuntu4.1.debian.tar.xz"
     sha256 "d123c8e6972dbdd17ba1a4920fb57ed2ede9237dbae149dcbf55df829c77baf3"
+    type :unofficial
+    resolves "CVE-2014-8139", "CVE-2014-8140", "CVE-2014-8141", "CVE-2014-9636",
+             "CVE-2015-7696", "CVE-2015-7697", "CVE-2014-9913", "CVE-2016-9844",
+             "CVE-2018-1000035", "CVE-2019-13232", "CVE-2022-0529", "CVE-2022-0530"
     apply %w[
       patches/01-manpages-in-section-1-not-in-section-1l.patch
       patches/02-this-is-debian-unzip.patch
@@ -54,6 +59,8 @@ class Unzip < Formula
       patches/28-cve-2022-0529-and-cve-2022-0530.patch
     ]
   end
+
+  deny_network_access!
 
   def install
     # These macros also follow Ubuntu, and are required:
@@ -92,7 +99,7 @@ class Unzip < Formula
     if OS.mac?
       system "/usr/bin/zip", "test.zip", "test1", "test2", "test3"
     else
-      system Formula["zip"].bin/"zip", "test.zip", "test1", "test2", "test3"
+      system formula_opt_bin("zip")/"zip", "test.zip", "test1", "test2", "test3"
     end
     %w[test1 test2 test3].each do |f|
       rm f

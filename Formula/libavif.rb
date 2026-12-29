@@ -1,13 +1,12 @@
 class Libavif < Formula
   desc "Library for encoding and decoding .avif files"
   homepage "https://github.com/AOMediaCodec/libavif"
-  url "https://github.com/AOMediaCodec/libavif/archive/refs/tags/v1.4.1.tar.gz"
-  sha256 "d4aea31a4becb3273ba7968221be2e48148ba05eb8a68d14e671963e17785648"
+  url "https://github.com/AOMediaCodec/libavif/archive/refs/tags/v1.4.2.tar.gz"
+  sha256 "2b645287340ba5a631d268b551dc2d72bd73ac33335962dd36dcdb6d8366921d"
   license "BSD-2-Clause"
   compatibility_version 1
 
   depends_on "cmake" => :build
-  depends_on "nasm" => :build
   depends_on "aom"
   depends_on "dav1d"
   depends_on "jpeg-turbo"
@@ -19,8 +18,16 @@ class Libavif < Formula
 
   resource "libargparse" do
     url "https://github.com/kmurray/libargparse/archive/ee74d1b53bd680748af14e737378de57e2a0a954.tar.gz"
+    version "ee74d1b53bd680748af14e737378de57e2a0a954"
     sha256 "7727b0498851e5b6a6fcd734eb667a8a231897e2c86a357aec51cc0664813060"
+
+    livecheck do
+      url "https://raw.githubusercontent.com/AOMediaCodec/libavif/refs/tags/v#{LATEST_VERSION}/cmake/Modules/LocalLibargparse.cmake"
+      regex(/\(AVIF_LIBARGPARSE_GIT_TAG (\h+)\)/i)
+    end
   end
+
+  deny_network_access!
 
   def install
     resource("libargparse").unpack(buildpath/"ext/libargparse")

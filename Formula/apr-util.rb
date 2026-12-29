@@ -1,16 +1,16 @@
 class AprUtil < Formula
   desc "Companion library to apr, the Apache Portable Runtime library"
   homepage "https://apr.apache.org/"
-  url "https://www.apache.org/dyn/closer.lua?path=apr/apr-util-1.6.3.tar.bz2"
-  mirror "https://archive.apache.org/dist/apr/apr-util-1.6.3.tar.bz2"
-  sha256 "a41076e3710746326c3945042994ad9a4fcac0ce0277dd8fea076fec3c9772b5"
+  url "https://www.apache.org/dyn/closer.lua?path=apr/apr-util-1.6.6.tar.bz2"
+  mirror "https://archive.apache.org/dist/apr/apr-util-1.6.6.tar.bz2"
+  sha256 "aa77dd25f036731b7246abbfbebe6cc813b42799b62c874bc82bd4e1f90f2918"
   license "Apache-2.0"
-  revision 1
+  compatibility_version 1
 
   keg_only :shadowed_by_macos, "Apple's CLT provides apr (but not apr-util)"
 
   depends_on "apr"
-  depends_on "openssl@3"
+  depends_on "openssl@4"
 
   uses_from_macos "expat"
   uses_from_macos "libxcrypt"
@@ -20,10 +20,13 @@ class AprUtil < Formula
     depends_on "unixodbc"
   end
 
+  deny_network_access!
+
   def install
-    system "./configure", "--with-apr=#{Formula["apr"].opt_prefix}",
+    openssl_prefix = dep("openssl").opt_prefix
+    system "./configure", "--with-apr=#{formula_opt_prefix("apr")}",
                           "--with-crypto",
-                          "--with-openssl=#{Formula["openssl@3"].opt_prefix}",
+                          "--with-openssl=#{openssl_prefix}",
                           "--without-pgsql",
                           *std_configure_args
     system "make"

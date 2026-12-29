@@ -1,20 +1,22 @@
 class Libssh < Formula
   desc "C library SSHv1/SSHv2 client and server protocols"
   homepage "https://www.libssh.org/"
-  version "0.12.0"
-  url "https://gitlab.com/libssh/libssh-mirror/-/archive/libssh-0.12.0/libssh-mirror-libssh-0.12.0.tar.gz"
-  sha256 "dea4d0fca445522b1e40e02461f79b54a39f4d7e6814d616a5714eb0b64c3e2e"
+  version "0.12.2"
+  url "https://gitlab.com/libssh/libssh-mirror/-/archive/libssh-0.12.2/libssh-mirror-libssh-0.12.2.tar.gz"
+  sha256 "92fef8a348070a6786667ed724d5e808d2530464bac37559a8d59c70ab1f1a83"
   license "LGPL-2.1-or-later"
   revision 1
   compatibility_version 1
   head "https://git.libssh.org/projects/libssh.git", branch: "master"
 
   depends_on "cmake" => :build
-  depends_on "openssl@3"
+  depends_on "openssl@4"
 
   on_linux do
     depends_on "zlib-ng-compat"
   end
+
+  deny_network_access!
 
   def install
     args = %w[

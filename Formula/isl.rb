@@ -7,9 +7,10 @@ class Isl < Formula
   # package detection.
   desc "Integer Set Library for the polyhedral model"
   homepage "https://libisl.sourceforge.io/"
-  url "https://libisl.sourceforge.io/isl-0.27.tar.xz"
-  sha256 "6d8babb59e7b672e8cb7870e874f3f7b813b6e00e6af3f8b04f7579965643d5c"
+  url "https://libisl.sourceforge.io/isl-0.28.1.tar.xz"
+  sha256 "e8cd19c1647f98eeb331542b057507e6ed7159288ae0012781d7a481992a16ff"
   license "MIT"
+  compatibility_version 1
 
   livecheck do
     url :homepage
@@ -26,13 +27,15 @@ class Isl < Formula
 
   depends_on "gmp"
 
+  deny_network_access!
+
   def install
     system "./autogen.sh" if build.head?
     system "./configure", "--disable-dependency-tracking",
                           "--disable-silent-rules",
                           "--prefix=#{prefix}",
                           "--with-gmp=system",
-                          "--with-gmp-prefix=#{Formula["gmp"].opt_prefix}"
+                          "--with-gmp-prefix=#{formula_opt_prefix("gmp")}"
     system "make"
     system "make", "install"
     (share/"gdb/auto-load").install Dir["#{lib}/*-gdb.py"]

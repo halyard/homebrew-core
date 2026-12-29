@@ -1,8 +1,8 @@
 class Freetds < Formula
   desc "Libraries to talk to Microsoft SQL Server and Sybase databases"
   homepage "https://www.freetds.org/"
-  url "https://www.freetds.org/files/stable/freetds-1.5.16.tar.bz2"
-  sha256 "bc4c8264e8656180eb53e7b08ffcdfca902ceab2dfc6b5c4ef4b2394a263ec42"
+  url "https://www.freetds.org/files/stable/freetds-1.6.7.tar.bz2"
+  sha256 "10a76d073545dba7d9e665d3f78080ae43e317d6034a1717549c9bf10a623e42"
   license "GPL-2.0-or-later"
   compatibility_version 1
 
@@ -21,7 +21,7 @@ class Freetds < Formula
   end
 
   depends_on "pkgconf" => :build
-  depends_on "openssl@3"
+  depends_on "openssl@4"
   depends_on "unixodbc"
 
   uses_from_macos "krb5"
@@ -30,14 +30,17 @@ class Freetds < Formula
     depends_on "readline"
   end
 
+  deny_network_access!
+
   def install
+    openssl_prefix = dep("openssl").opt_prefix
     args = %W[
       --prefix=#{prefix}
       --with-tdsver=7.3
       --mandir=#{man}
       --sysconfdir=#{etc}
-      --with-unixodbc=#{Formula["unixodbc"].opt_prefix}
-      --with-openssl=#{Formula["openssl@3"].opt_prefix}
+      --with-unixodbc=#{formula_opt_prefix("unixodbc")}
+      --with-openssl=#{openssl_prefix}
       --enable-sybase-compat
       --enable-krb5
       --enable-odbc-wide

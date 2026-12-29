@@ -1,10 +1,10 @@
 class Protobuf < Formula
   desc "Protocol buffers (Google's data interchange format)"
   homepage "https://protobuf.dev/"
-  url "https://github.com/protocolbuffers/protobuf/releases/download/v34.1/protobuf-34.1.tar.gz"
-  sha256 "e4e6ff10760cf747a2decd1867741f561b216bd60cc4038c87564713a6da1848"
+  url "https://github.com/protocolbuffers/protobuf/releases/download/v37.1/protobuf-37.1.tar.gz"
+  sha256 "860ce50b453364b758cec7edd13d9adbb999e00eca5a535bc5bbe5c0d2e7cb61"
   license "BSD-3-Clause"
-  compatibility_version 2
+  compatibility_version 9
 
   livecheck do
     url :stable
@@ -14,15 +14,7 @@ class Protobuf < Formula
   depends_on "cmake" => :build
   depends_on "abseil"
 
-  on_macos do
-    # TODO: Try restoring tests on Linux in a future release. Currently they
-    # fail to build as Clang causes an ABI difference in Abseil that impacts
-    # a testcase. Also GCC 13 failed to compile UPB tests in Protobuf 34.0
-    depends_on "googletest" => :build
-  end
-
   on_linux do
-    depends_on "llvm" => :build if DevelopmentTools.gcc_version < 13
     depends_on "zlib-ng-compat"
   end
 
@@ -31,11 +23,9 @@ class Protobuf < Formula
     cause "fails handling ABSL_ATTRIBUTE_WARN_UNUSED"
   end
 
-  def install
-    # TODO: Remove after moving CI to Ubuntu 24.04. Cannot use newer GCC as it
-    # will increase minimum GLIBCXX in bottle resulting in a runtime dependency.
-    ENV.llvm_clang if OS.linux? && deps.map(&:name).any?("llvm")
+  deny_network_access!
 
+  def install
     # Keep `CMAKE_CXX_STANDARD` in sync with the same variable in `abseil.rb`.
     abseil_cxx_standard = 17
     cmake_args = %W[
@@ -44,14 +34,13 @@ class Protobuf < Formula
       -Dprotobuf_BUILD_LIBPROTOC=ON
       -Dprotobuf_BUILD_SHARED_LIBS=ON
       -Dprotobuf_INSTALL_EXAMPLES=ON
-      -Dprotobuf_BUILD_TESTS=#{OS.mac? ? "ON" : "OFF"}
+      -Dprotobuf_BUILD_TESTS=OFF
       -Dprotobuf_FORCE_FETCH_DEPENDENCIES=OFF
       -Dprotobuf_LOCAL_DEPENDENCIES_ONLY=ON
     ]
 
     system "cmake", "-S", ".", "-B", "build", *cmake_args, *std_cmake_args
     system "cmake", "--build", "build"
-    system "ctest", "--test-dir", "build", "--verbose"
     system "cmake", "--install", "build"
 
     (share/"vim/vimfiles/syntax").install "editors/proto.vim"

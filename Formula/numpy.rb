@@ -1,17 +1,19 @@
 class Numpy < Formula
   desc "Package for scientific computing with Python"
   homepage "https://www.numpy.org/"
-  url "https://files.pythonhosted.org/packages/d7/9f/b8cef5bffa569759033adda9481211426f12f53299629b410340795c2514/numpy-2.4.4.tar.gz"
-  sha256 "2d390634c5182175533585cc89f3608a4682ccb173cc9bb940b2881c8d6f8fa0"
-  license "BSD-3-Clause"
+  url "https://files.pythonhosted.org/packages/4e/3a/8770c288c47f0b5c2a786d3c20e79f66fd245f2d42cd232d7cd5e00e83e5/numpy-2.5.5.tar.gz"
+  sha256 "5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf"
+  # TODO: Remove Zlib from license when release includes
+  # https://github.com/numpy/numpy/commit/3d065710eee404a34788deb8f05f977a88879b20
+  license all_of: ["BSD-3-Clause", "0BSD", "MIT", "Zlib", "CC0-1.0"]
   compatibility_version 1
   head "https://github.com/numpy/numpy.git", branch: "main"
 
   depends_on "gcc" => :build # for gfortran
   depends_on "meson" => :build
   depends_on "ninja" => :build
-  depends_on "python@3.13" => [:build, :test]
   depends_on "python@3.14" => [:build, :test]
+  depends_on "python@3.15" => [:build, :test]
   depends_on "openblas"
 
   on_linux do
@@ -19,10 +21,11 @@ class Numpy < Formula
   end
 
   def pythons
-    deps.map(&:to_formula)
-        .select { |f| f.name.start_with?("python@") }
-        .sort_by(&:version) # so scripts like `bin/f2py` use newest python
+    deps(/\Apython@3\.\d+\z/).map(&:to_formula)
+                             .sort_by(&:version) # so scripts like `bin/f2py` use newest python
   end
+
+  allow_network_access! :build
 
   def install
     pythons.each do |python|

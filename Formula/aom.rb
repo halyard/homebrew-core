@@ -2,32 +2,45 @@ class Aom < Formula
   desc "Codec library for encoding and decoding AV1 video streams"
   homepage "https://aomedia.googlesource.com/aom"
   url "https://aomedia.googlesource.com/aom.git",
-      tag:      "v3.13.3",
-      revision: "92d4c37fbdd08944a0e721bbaeb13318f10aebb0"
+      tag:      "v3.15.3",
+      revision: "b141d9c45db236335351c8a4b2a14b3ade27c937"
   license "BSD-2-Clause"
+  compatibility_version 1
   head "https://aomedia.googlesource.com/aom.git", branch: "main"
 
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
-  depends_on "jpeg-xl"
   depends_on "libvmaf"
 
   on_intel do
-    depends_on "yasm" => :build
+    depends_on "nasm" => :build
   end
+
+  resource "homebrew-bus_qcif_15fps.y4m", :test do
+    url "https://media.xiph.org/video/derf/y4m/bus_qcif_15fps.y4m"
+    sha256 "868fc3446d37d0c6959a48b68906486bd64788b2e795f0e29613cbb1fa73480e"
+  end
+
+  allow_network_access! :test
 
   def install
     ENV.runtime_cpu_detection
 
-    args = [
-      "-DCMAKE_INSTALL_RPATH=#{rpath}",
-      "-DENABLE_DOCS=off",
-      "-DENABLE_EXAMPLES=on",
-      "-DENABLE_TESTDATA=off",
-      "-DENABLE_TESTS=off",
-      "-DENABLE_TOOLS=off",
-      "-DBUILD_SHARED_LIBS=on",
-      "-DCONFIG_TUNE_VMAF=1",
+    # TODO: report upstream
+    # `snprintf` gets the whole buffer size as `cur` advances, aborting under `_FORTIFY_SOURCE`
+    inreplace "common/webmenc.cc",
+              "snprintf(cur, total_size,",
+              "snprintf(cur, total_size - (cur - result),"
+
+    args = %W[
+      -DCMAKE_INSTALL_RPATH=#{rpath}
+      -DENABLE_DOCS=OFF
+      -DENABLE_EXAMPLES=ON
+      -DENABLE_TESTDATA=OFF
+      -DENABLE_TESTS=OFF
+      -DENABLE_TOOLS=OFF
+      -DBUILD_SHARED_LIBS=ON
+      -DCONFIG_TUNE_VMAF=1
     ]
 
     system "cmake", "-S", ".", "-B", "brewbuild", *args, *std_cmake_args
@@ -36,11 +49,6 @@ class Aom < Formula
   end
 
   test do
-    resource "homebrew-bus_qcif_15fps.y4m" do
-      url "https://media.xiph.org/video/derf/y4m/bus_qcif_15fps.y4m"
-      sha256 "868fc3446d37d0c6959a48b68906486bd64788b2e795f0e29613cbb1fa73480e"
-    end
-
     testpath.install resource("homebrew-bus_qcif_15fps.y4m")
 
     system bin/"aomenc", "--webm",

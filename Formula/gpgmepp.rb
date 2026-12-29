@@ -1,8 +1,8 @@
 class Gpgmepp < Formula
   desc "C++ bindings for gpgme"
   homepage "https://www.gnupg.org/related_software/gpgme/"
-  url "https://www.gnupg.org/ftp/gcrypt/gpgmepp/gpgmepp-2.0.0.tar.xz"
-  sha256 "d4796049c06708a26f3096f748ef095347e1a3c1e570561701fe952c3f565382"
+  url "https://www.gnupg.org/ftp/gcrypt/gpgmepp/gpgmepp-2.2.0.tar.xz"
+  sha256 "6651c5f7f801543d5b676719df9fec8053b0a6f5aba40b98ca0d2bee11136f30"
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
@@ -14,6 +14,8 @@ class Gpgmepp < Formula
   depends_on "cmake" => :build
   depends_on "pkgconf" => [:build, :test]
   depends_on "gpgme"
+
+  deny_network_access!
 
   def install
     system "cmake", "-S", ".", "-B", "build", *std_cmake_args

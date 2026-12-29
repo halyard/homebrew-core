@@ -4,13 +4,13 @@ class XcbProto < Formula
   url "https://xorg.freedesktop.org/archive/individual/proto/xcb-proto-1.17.0.tar.xz"
   sha256 "2c1bacd2110f4799f74de6ebb714b94cf6f80fb112316b1219480fd22562148c"
   license "MIT"
+  revision 1
+  compatibility_version 1
 
   depends_on "pkgconf" => [:build, :test]
-  depends_on "python@3.14" => [:build, :test]
+  depends_on "python@3.15" => [:build, :test]
 
-  def python3
-    "python3.14"
-  end
+  deny_network_access!
 
   def install
     args = %W[

@@ -1,8 +1,10 @@
 class Fontconfig < Formula
   desc "XML-based font configuration API for X Windows"
-  homepage "https://wiki.freedesktop.org/www/Software/fontconfig/"
-  url "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.17.1/fontconfig-2.17.1.tar.gz"
-  sha256 "82e73b26adad651b236e5f5d4b3074daf8ff0910188808496326bd3449e5261d"
+  # Use the release tarball, as the checksum of the auto-generated archive is not stable
+  # ref: https://gitlab.freedesktop.org/freedesktop/freedesktop/-/work_items/4985
+  homepage "https://wiki.freedesktop.org/Software/fontconfig/"
+  url "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.19.0/fontconfig-2.19.0.tar.xz"
+  sha256 "726aa8ef573c08ae3a721ed537dea45070bd23f531b369a5b65034f4e3553227"
   license all_of: [
     "HPND-sell-variant",
     "Unicode-3.0",        # fc-case/CaseFolding.txt
@@ -14,7 +16,7 @@ class Fontconfig < Formula
   head "https://gitlab.freedesktop.org/fontconfig/fontconfig.git", branch: "main"
 
   livecheck do
-    url :stable
+    url :head
     regex(/v?(\d+\.\d+\.(?:\d|[0-8]\d+))/i)
   end
 
@@ -32,15 +34,9 @@ class Fontconfig < Formula
     depends_on "gettext"
   end
 
+  deny_network_access!
+
   def install
-    font_dirs = %w[
-      /System/Library/Fonts
-      /Library/Fonts
-      ~/Library/Fonts
-    ]
-
-    font_dirs << Dir["/System/Library/Assets{,V2}/com_apple_MobileAsset_Font*"].max if OS.mac?
-
     args = %W[
       --default-library=both
       --localstatedir=#{var}
@@ -49,16 +45,31 @@ class Fontconfig < Formula
       -Dtests=disabled
       -Dtools=enabled
       -Dcache-build=disabled
-      -Dadditional-fonts-dirs=#{font_dirs}
+      -Dadditional-fonts-dirs=no
     ]
+
+    # Cannot use default dirs on macOS due to fc-cache recursing unnecessary directories
+    # Issue ref: https://gitlab.freedesktop.org/fontconfig/fontconfig/-/work_items/547
+    if OS.mac?
+      font_dirs = %w[
+        /System/Library/Fonts
+        /Library/Fonts
+        ~/Library/Fonts
+      ]
+      font_dirs << Dir["/System/Library/Assets{,V2}/com_apple_MobileAsset_Font*"].max
+
+      args << "-Ddefault-fonts-dirs=#{font_dirs}"
+    end
+
     system "meson", "setup", "build", *args, *std_meson_args
     system "meson", "compile", "-C", "build", "--verbose"
     system "meson", "install", "-C", "build"
   end
 
-  def post_install
-    ohai "Regenerating font cache, this may take a while"
-    system bin/"fc-cache", "--force", "--really-force", "--verbose"
+  post_install_steps do
+    # Clear the caches instead of using `--force`, which adds a two second sleep
+    remove "cache/fontconfig/*.cache-*", base: :var
+    run "fc-cache", args: ["--verbose"], base: :bin
   end
 
   test do

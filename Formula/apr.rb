@@ -9,11 +9,11 @@ class Apr < Formula
 
   keg_only :provided_by_macos, "Apple's CLT provides apr"
 
-  uses_from_macos "libxcrypt"
-
   on_linux do
-    depends_on "util-linux"
+    depends_on "libuuid"
   end
+
+  deny_network_access!
 
   def install
     # https://bz.apache.org/bugzilla/show_bug.cgi?id=57359

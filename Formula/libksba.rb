@@ -1,8 +1,8 @@
 class Libksba < Formula
   desc "X.509 and CMS library"
   homepage "https://www.gnupg.org/related_software/libksba/"
-  url "https://gnupg.org/ftp/gcrypt/libksba/libksba-1.6.8.tar.bz2"
-  sha256 "0f4510f1c7a679c3545990a31479f391ad45d84e039176309d42f80cf41743f5"
+  url "https://gnupg.org/ftp/gcrypt/libksba/libksba-1.9.3.tar.bz2"
+  sha256 "56738cd7b2cf8f614dd3e6da5d54108b94c554d902054426ed479b92986c7217"
   license any_of: ["LGPL-3.0-or-later", "GPL-2.0-or-later"]
   compatibility_version 1
 
@@ -12,6 +12,8 @@ class Libksba < Formula
   end
 
   depends_on "libgpg-error"
+
+  deny_network_access!
 
   def install
     system "./configure", "--disable-dependency-tracking",

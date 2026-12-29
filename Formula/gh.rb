@@ -1,8 +1,8 @@
 class Gh < Formula
   desc "GitHub command-line tool"
   homepage "https://cli.github.com/"
-  url "https://github.com/cli/cli/archive/refs/tags/v2.96.0.tar.gz"
-  sha256 "8d80d0aeccea7bec8024f8c30365bbfa76852901f2b2cb0afb7ab2cbf6d317c2"
+  url "https://github.com/cli/cli/archive/refs/tags/v2.108.0.tar.gz"
+  sha256 "930990fcedc2df8f434a0552c84619465bae4934713c04a5dc8286e5027d7b99"
   license "MIT"
   compatibility_version 1
   head "https://github.com/cli/cli.git", branch: "trunk"
@@ -14,7 +14,7 @@ class Gh < Formula
 
   depends_on "go" => :build
 
-  deny_network_access! [:postinstall, :test]
+  allow_network_access! :build
 
   def install
     gh_version = if build.stable?
@@ -24,12 +24,15 @@ class Gh < Formula
     end
 
     ldflags = %w[-s -w]
+    ENV.prepend_path "PATH", buildpath/"bin"
 
     with_env(
       "GH_VERSION"   => gh_version,
+      "GOBIN"        => buildpath/"bin",
       "GO_LDFLAGS"   => ldflags.join(" "),
       "GO_BUILDTAGS" => "updateable",
     ) do
+      system "make", "licenses"
       system "make", "bin/gh", "manpages"
     end
     bin.install "bin/gh"
@@ -41,5 +44,6 @@ class Gh < Formula
     assert_match "gh version #{version}", shell_output("#{bin}/gh --version")
     assert_match "Work with GitHub issues", shell_output("#{bin}/gh issue 2>&1")
     assert_match "Work with GitHub pull requests", shell_output("#{bin}/gh pr 2>&1")
+    assert_match "GitHub CLI third-party dependencies", shell_output("#{bin}/gh licenses")
   end
 end

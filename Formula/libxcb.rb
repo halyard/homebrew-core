@@ -7,14 +7,14 @@ class Libxcb < Formula
   compatibility_version 1
 
   depends_on "pkgconf" => :build
-  depends_on "python@3.14" => :build # match version in `xcb-proto`
+  depends_on "python@3.15" => :build # match version in `xcb-proto`
   depends_on "xcb-proto" => :build
   depends_on "libxau"
   depends_on "libxdmcp"
 
-  def install
-    python3 = "python3.14"
+  deny_network_access!
 
+  def install
     args = %W[
       --sysconfdir=#{etc}
       --localstatedir=#{var}

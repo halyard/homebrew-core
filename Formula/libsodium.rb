@@ -1,8 +1,8 @@
 class Libsodium < Formula
   desc "NaCl networking and cryptography library"
   homepage "https://libsodium.org/"
-  url "https://download.libsodium.org/libsodium/releases/libsodium-1.0.21.tar.gz"
-  sha256 "9e4285c7a419e82dedb0be63a72eea357d6943bc3e28e6735bf600dd4883feaf"
+  url "https://download.libsodium.org/libsodium/releases/libsodium-1.0.23.tar.gz"
+  sha256 "7a43b97568d3a6b6dbfe1ccef8f13a7a0a04d8ec06499c0353014d5bfe47adf4"
   license "ISC"
   compatibility_version 1
 
@@ -18,6 +18,8 @@ class Libsodium < Formula
     depends_on "automake" => :build
     depends_on "libtool" => :build
   end
+
+  deny_network_access!
 
   def install
     # Allow type conversion between vectors on Arm Linux

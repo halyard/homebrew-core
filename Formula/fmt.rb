@@ -1,13 +1,15 @@
 class Fmt < Formula
   desc "Open-source formatting library for C++"
   homepage "https://fmt.dev/"
-  url "https://github.com/fmtlib/fmt/releases/download/12.1.0/fmt-12.1.0.zip"
-  sha256 "695fd197fa5aff8fc67b5f2bbc110490a875cdf7a41686ac8512fb480fa8ada7"
+  url "https://github.com/fmtlib/fmt/releases/download/12.2.1/fmt-12.2.1.zip"
+  sha256 "870a49acec5bcdab236aeea834ebd7f0b8548a7d8cea33c996b6873a37f2d50c"
   license "MIT"
-  compatibility_version 1
-  head "https://github.com/fmtlib/fmt.git", branch: "master"
+  compatibility_version 2
+  head "https://github.com/fmtlib/fmt.git", branch: "main"
 
   depends_on "cmake" => :build
+
+  deny_network_access!
 
   def install
     system "cmake", "-S", ".", "-B", "build", "-DBUILD_SHARED_LIBS=TRUE", *std_cmake_args

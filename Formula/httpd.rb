@@ -1,9 +1,9 @@
 class Httpd < Formula
   desc "Apache HTTP server"
   homepage "https://httpd.apache.org/"
-  url "https://www.apache.org/dyn/closer.lua?path=httpd/httpd-2.4.66.tar.bz2"
-  mirror "https://downloads.apache.org/httpd/httpd-2.4.66.tar.bz2"
-  sha256 "94d7ff2b42acbb828e870ba29e4cbad48e558a79c623ad3596e4116efcfea25a"
+  url "https://www.apache.org/dyn/closer.lua?path=httpd/httpd-2.4.72.tar.bz2"
+  mirror "https://downloads.apache.org/httpd/httpd-2.4.72.tar.bz2"
+  sha256 "da1f6afbe82a8f4425a0b1990c7faf1f8dc0432e12ed540680c6d9054ec37051"
   license "Apache-2.0"
   compatibility_version 1
 
@@ -11,7 +11,7 @@ class Httpd < Formula
   depends_on "apr-util"
   depends_on "brotli"
   depends_on "libnghttp2"
-  depends_on "openssl@3"
+  depends_on "openssl@4"
   depends_on "pcre2"
 
   uses_from_macos "libxcrypt"
@@ -20,6 +20,8 @@ class Httpd < Formula
   on_linux do
     depends_on "zlib-ng-compat"
   end
+
+  allow_network_access! :test
 
   def install
     # fixup prefix references in favour of opt_prefix references
@@ -38,18 +40,20 @@ class Httpd < Formula
     inreplace "config.layout" do |s|
       s.gsub! "${datadir}/htdocs", "${datadir}"
       s.gsub! "${htdocsdir}/manual", "#{pkgshare}/manual"
-      s.gsub! "${datadir}/error",   "#{pkgshare}/error"
-      s.gsub! "${datadir}/icons",   "#{pkgshare}/icons"
+      s.gsub! "${datadir}/error", "#{pkgshare}/error"
+      s.gsub! "${datadir}/icons", "#{pkgshare}/icons"
     end
 
     if OS.mac?
-      libxml2 = "#{MacOS.sdk_for_formula(self).path}/usr"
-      zlib = "#{MacOS.sdk_for_formula(self).path}/usr"
+      sdk_usr = MacOS.sdk_for_formula(self).path/"usr"
+      libxml2 = sdk_usr
+      zlib = sdk_usr
     else
-      libxml2 = Formula["libxml2"].opt_prefix
-      zlib = Formula["zlib-ng-compat"].opt_prefix
+      libxml2 = formula_opt_prefix("libxml2")
+      zlib = formula_opt_prefix("zlib-ng-compat")
     end
 
+    openssl_prefix = dep("openssl").opt_prefix
     system "./configure", "--enable-layout=Slackware-FHS",
                           "--prefix=#{prefix}",
                           "--sbindir=#{bin}",
@@ -67,14 +71,14 @@ class Httpd < Formula
                           "--with-suexec-caller=_www",
                           "--with-port=8080",
                           "--with-sslport=8443",
-                          "--with-apr=#{Formula["apr"].opt_prefix}",
-                          "--with-apr-util=#{Formula["apr-util"].opt_prefix}",
-                          "--with-brotli=#{Formula["brotli"].opt_prefix}",
+                          "--with-apr=#{formula_opt_prefix("apr")}",
+                          "--with-apr-util=#{formula_opt_prefix("apr-util")}",
+                          "--with-brotli=#{formula_opt_prefix("brotli")}",
                           "--with-libxml2=#{libxml2}",
                           "--with-mpm=prefork",
-                          "--with-nghttp2=#{Formula["libnghttp2"].opt_prefix}",
-                          "--with-ssl=#{Formula["openssl@3"].opt_prefix}",
-                          "--with-pcre=#{Formula["pcre2"].opt_prefix}/bin/pcre2-config",
+                          "--with-nghttp2=#{formula_opt_prefix("libnghttp2")}",
+                          "--with-ssl=#{openssl_prefix}",
+                          "--with-pcre=#{formula_opt_prefix("pcre2")}/bin/pcre2-config",
                           "--with-z=#{zlib}",
                           "--disable-lua",
                           "--disable-luajit"
@@ -140,35 +144,29 @@ class Httpd < Formula
     assert_path_exists lib/"httpd/modules/mod_proxy_html.so"
     assert_path_exists lib/"httpd/modules/mod_xml2enc.so"
 
-    begin
-      port = free_port
+    port = free_port
 
-      expected_output = "Hello world!"
-      (testpath/"index.html").write expected_output
-      (testpath/"httpd.conf").write <<~EOS
-        Listen #{port}
-        ServerName localhost:#{port}
-        DocumentRoot "#{testpath}"
-        ErrorLog "#{testpath}/httpd-error.log"
-        PidFile "#{testpath}/httpd.pid"
-        LoadModule authz_core_module #{lib}/httpd/modules/mod_authz_core.so
-        LoadModule unixd_module #{lib}/httpd/modules/mod_unixd.so
-        LoadModule dir_module #{lib}/httpd/modules/mod_dir.so
-        LoadModule mpm_prefork_module #{lib}/httpd/modules/mod_mpm_prefork.so
-      EOS
+    expected_output = "Hello world!"
+    (testpath/"index.html").write expected_output
+    (testpath/"httpd.conf").write <<~EOS
+      Listen #{port}
+      ServerName localhost:#{port}
+      DocumentRoot "#{testpath}"
+      ErrorLog "#{testpath}/httpd-error.log"
+      PidFile "#{testpath}/httpd.pid"
+      LoadModule authz_core_module #{lib}/httpd/modules/mod_authz_core.so
+      LoadModule unixd_module #{lib}/httpd/modules/mod_unixd.so
+      LoadModule dir_module #{lib}/httpd/modules/mod_dir.so
+      LoadModule mpm_prefork_module #{lib}/httpd/modules/mod_mpm_prefork.so
+    EOS
 
-      pid = spawn bin/"httpd", "-X", "-f", testpath/"httpd.conf"
-
+    with_test_process(bin/"httpd", "-X", "-f", testpath/"httpd.conf") do
       sleep 3
-      sleep 2 if OS.mac? && Hardware::CPU.intel?
 
       assert_match expected_output, shell_output("curl -s 127.0.0.1:#{port}")
-
-      # Check that `apxs` can find `apu-1-config`.
-      system bin/"apxs", "-q", "APU_CONFIG"
-    ensure
-      Process.kill("TERM", pid)
-      Process.wait(pid)
     end
+
+    # Check that `apxs` can find `apu-1-config`.
+    system bin/"apxs", "-q", "APU_CONFIG"
   end
 end

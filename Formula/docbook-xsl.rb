@@ -7,6 +7,7 @@ class DocbookXsl < Formula
   # directories, the DocBook XSLT 1.0 Stylesheets use The MIT License.
   license "MIT"
   revision 1
+  compatibility_version 1
 
   livecheck do
     url :homepage
@@ -18,19 +19,27 @@ class DocbookXsl < Formula
   resource "ns" do
     url "https://github.com/docbook/xslt10-stylesheets/releases/download/release%2F1.79.2/docbook-xsl-1.79.2.tar.bz2"
     sha256 "316524ea444e53208a2fb90eeb676af755da96e1417835ba5f5eb719c81fa371"
+
+    livecheck do
+      formula :parent
+    end
   end
 
   resource "doc" do
     url "https://github.com/docbook/xslt10-stylesheets/releases/download/release%2F1.79.2/docbook-xsl-doc-1.79.2.tar.bz2"
     sha256 "9bc38a3015717279a3a0620efb2d4bcace430077241ae2b0da609ba67d8340bc"
+
+    livecheck do
+      formula :parent
+    end
   end
 
   # see https://www.linuxfromscratch.org/blfs/view/9.1/pst/docbook-xsl.html for this patch
   patch do
-    url "https://www.linuxfromscratch.org/patches/blfs/9.1/docbook-xsl-nons-1.79.2-stack_fix-1.patch"
-    mirror "https://raw.githubusercontent.com/Homebrew/homebrew-core/1cf441a0/Patches/docbook-xsl/docbook-xsl-nons-1.79.2-stack_fix-1.patch"
-    sha256 "a92c39715c54949ba9369add1809527b8f155b7e2a2b2e30cb4b39ee715f2e30"
+    file "Patches/docbook-xsl/docbook-xsl-nons-1.79.2-stack_fix-1.patch"
   end
+
+  deny_network_access!
 
   def install
     ENV["XML_CATALOG_FILES"] = "#{etc}/xml/catalog"
@@ -50,37 +59,35 @@ class DocbookXsl < Formula
     end
 
     bin.write_exec_script "#{prefix}/docbook-xsl/epub/bin/dbtoepub"
+
+    (libexec/"post-install").write <<~SH
+      #!/bin/sh
+      set -e
+      catalog="#{etc}/xml/catalog"
+      export XML_CATALOG_FILES="$catalog"
+      for names in "xsl xsl-nons" "xsl-ns xsl"; do
+        set -- $names
+        old_name="$1"
+        new_name="$2"
+        location="file://#{opt_prefix}/docbook-$old_name"
+        entry="$location/catalog.xml"
+        xmlcatalog --noout --del "$entry" "$catalog"
+        xmlcatalog --noout --add nextCatalog "" "$entry" "$catalog"
+        for url in "https://cdn.docbook.org/release/$new_name" \
+                   "http://docbook.sourceforge.net/release/$old_name"; do
+          for version in "#{version}" current; do
+            xmlcatalog --noout --del "$url/$version" "$catalog"
+            xmlcatalog --noout --add rewriteSystem "$url/$version" "$location" "$catalog"
+            xmlcatalog --noout --add rewriteURI "$url/$version" "$location" "$catalog"
+          done
+        done
+      done
+    SH
+    chmod 0755, libexec/"post-install"
   end
 
-  def post_install
-    etc_catalog = etc/"xml/catalog"
-    ENV["XML_CATALOG_FILES"] = etc_catalog
-
-    {
-      "xsl"    => "xsl-nons",
-      "xsl-ns" => "xsl",
-    }.each do |old_name, new_name|
-      loc = "file://#{opt_prefix}/docbook-#{old_name}"
-
-      # add/replace catalog entries
-      cat_loc = "#{loc}/catalog.xml"
-      system "xmlcatalog", "--noout", "--del", cat_loc, etc_catalog
-      system "xmlcatalog", "--noout", "--add", "nextCatalog", "", cat_loc, etc_catalog
-
-      # add rewrites for the new and old catalog URLs
-      rewrites = ["rewriteSystem", "rewriteURI"]
-      [
-        "https://cdn.docbook.org/release/#{new_name}",
-        "http://docbook.sourceforge.net/release/#{old_name}",
-      ].each do |url_prefix|
-        [version.to_s, "current"].each do |ver|
-          system "xmlcatalog", "--noout", "--del", "#{url_prefix}/#{ver}", etc_catalog
-          rewrites.each do |rewrite|
-            system "xmlcatalog", "--noout", "--add", rewrite, "#{url_prefix}/#{ver}", loc, etc_catalog
-          end
-        end
-      end
-    end
+  post_install_steps do
+    run "post-install", base: :libexec
   end
 
   test do

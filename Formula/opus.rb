@@ -2,7 +2,7 @@ class Opus < Formula
   desc "Audio codec"
   homepage "https://www.opus-codec.org/"
   url "https://ftp.osuosl.org/pub/xiph/releases/opus/opus-1.6.1.tar.gz"
-  mirror "https://github.com/xiph/opus/releases/download/v1.6.1/opus-1.6.1.tar.gz"
+  mirror "https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz"
   sha256 "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1"
   license "BSD-3-Clause"
   compatibility_version 1
@@ -19,6 +19,8 @@ class Opus < Formula
     depends_on "automake" => :build
     depends_on "libtool" => :build
   end
+
+  deny_network_access!
 
   def install
     system "./autogen.sh" if build.head?

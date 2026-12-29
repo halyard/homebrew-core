@@ -1,9 +1,10 @@
 class Nasm < Formula
   desc "Netwide Assembler (NASM) is an 80x86 assembler"
   homepage "https://www.nasm.us/"
-  url "https://www.nasm.us/pub/nasm/releasebuilds/3.01/nasm-3.01.tar.xz"
-  sha256 "b7324cbe86e767b65f26f467ed8b12ad80e124e3ccb89076855c98e43a9eddd4"
+  url "https://www.nasm.us/pub/nasm/releasebuilds/3.02/nasm-3.02.tar.xz"
+  sha256 "87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d"
   license "BSD-2-Clause"
+  compatibility_version 1
 
   livecheck do
     url "https://www.nasm.us/pub/nasm/releasebuilds/"
@@ -12,11 +13,14 @@ class Nasm < Formula
 
   head do
     url "https://github.com/netwide-assembler/nasm.git", branch: "master"
+
     depends_on "asciidoc" => :build
     depends_on "autoconf" => :build
     depends_on "automake" => :build
     depends_on "xmlto" => :build
   end
+
+  deny_network_access!
 
   def install
     system "./autogen.sh" if build.head?

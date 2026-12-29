@@ -15,6 +15,8 @@ class Pixman < Formula
   depends_on "ninja" => :build
   depends_on "pkgconf" => :test
 
+  deny_network_access!
+
   def install
     system "meson", "setup", "build", "--default-library=both", *std_meson_args
     system "meson", "compile", "-C", "build", "--verbose"

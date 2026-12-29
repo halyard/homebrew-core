@@ -1,11 +1,12 @@
 class Help2man < Formula
   desc "Automatically generate simple man pages"
   homepage "https://www.gnu.org/software/help2man/"
-  url "https://ftpmirror.gnu.org/gnu/help2man/help2man-1.49.3.tar.xz"
+  url "https://ftpmirror.gnu.org/help2man/help2man-1.49.3.tar.xz"
   mirror "https://ftp.gnu.org/gnu/help2man/help2man-1.49.3.tar.xz"
   sha256 "4d7e4fdef2eca6afe07a2682151cea78781e0a4e8f9622142d9f70c083a2fd4f"
   license "GPL-3.0-or-later"
-  revision 4
+  revision 5
+  compatibility_version 1
 
   depends_on "gettext"
   uses_from_macos "perl"
@@ -19,13 +20,15 @@ class Help2man < Formula
     end
   end
 
+  deny_network_access!
+
   def install
     ENV.prepend_create_path "PERL5LIB", libexec/"lib/perl5"
 
     resource("Locale::gettext").stage do
       # Workaround for macOS perl as MakeMaker can only search libraries in perl compile-time paths
       # Issue ref: https://github.com/Perl-Toolchain-Gang/ExtUtils-MakeMaker/issues/277
-      inreplace "Makefile.PL", '$libs = "-lintl"', "$libs = \"-L#{Formula["gettext"].opt_lib} -lintl\"" if OS.mac?
+      inreplace "Makefile.PL", '$libs = "-lintl"', "$libs = \"-L#{formula_opt_lib("gettext")} -lintl\"" if OS.mac?
 
       system "perl", "Makefile.PL", "INSTALL_BASE=#{libexec}", "NO_MYMETA=1"
       system "make", "install"

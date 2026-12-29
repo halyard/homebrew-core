@@ -1,21 +1,25 @@
 class Trivy < Formula
   desc "Vulnerability scanner for container images, file systems, and Git repos"
   homepage "https://trivy.dev/"
-  url "https://github.com/aquasecurity/trivy/archive/refs/tags/v0.69.3.tar.gz"
-  sha256 "3ca5fa62932273dd7eef3b6ec762625da42304ebb8f13e4be9fdd61545ca1773"
+  url "https://github.com/aquasecurity/trivy/archive/refs/tags/v0.77.0.tar.gz"
+  sha256 "88eea432e845c9737c1954e2169c28bf70a3d30743d3c99e4d7b13677b37612f"
   license "Apache-2.0"
   compatibility_version 1
   head "https://github.com/aquasecurity/trivy.git", branch: "main"
 
   depends_on "go" => :build
 
+  # `test do` block downloads a container image and the vulnerability DB
+  allow_network_access! :test
+
+  def fetch
+    system "go", "mod", "download"
+  end
+
   def install
     ENV["GOEXPERIMENT"] = "jsonv2"
 
-    ldflags = %W[
-      -s -w
-      -X github.com/aquasecurity/trivy/pkg/version/app.ver=#{version}
-    ]
+    ldflags = %W[-X github.com/aquasecurity/trivy/pkg/version/app.ver=#{version}]
     system "go", "build", *std_go_args(ldflags:), "./cmd/trivy"
     (pkgshare/"templates").install Dir["contrib/*.tpl"]
 

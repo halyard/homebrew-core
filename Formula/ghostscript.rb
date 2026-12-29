@@ -1,8 +1,8 @@
 class Ghostscript < Formula
   desc "Interpreter for PostScript and PDF"
   homepage "https://www.ghostscript.com/"
-  url "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10070/ghostpdl-10.07.0.tar.xz"
-  sha256 "ba1366006a93b91e615f74aad9c0905fae503d3f5b04078ce2ddbe360bd2f9df"
+  url "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10081/ghostpdl-10.08.1.tar.xz"
+  sha256 "907c16d16b29ffcc4932dc92ce11b4e792e1ff69ae492d7a1b4f86c46f7d6eb7"
   license "AGPL-3.0-or-later"
   compatibility_version 1
 
@@ -20,7 +20,7 @@ class Ghostscript < Formula
   no_autobump! because: :incompatible_version_format
 
   head do
-    url "https://git.ghostscript.com/ghostpdl.git", branch: "master"
+    url "https://github.com/ArtifexSoftware/ghostpdl.git", branch: "master"
 
     depends_on "autoconf" => :build
     depends_on "automake" => :build
@@ -47,15 +47,13 @@ class Ghostscript < Formula
     depends_on "zlib-ng-compat"
   end
 
-  conflicts_with "gambit-scheme", because: "both install `gsc` binary"
-  conflicts_with "gerbil-scheme", because: "both install `gsc` binary"
-  conflicts_with "git-spice", because: "both install `gs` binary"
-
   # https://sourceforge.net/projects/gs-fonts/
   resource "fonts" do
     url "https://downloads.sourceforge.net/project/gs-fonts/gs-fonts/8.11%20%28base%2035%2C%20GPL%29/ghostscript-fonts-std-8.11.tar.gz"
     sha256 "0eb6f356119f2e49b2563210852e17f57f9dcc5755f350a69a46a0d641a0c401"
   end
+
+  deny_network_access!
 
   def install
     # Delete local vendored sources so build uses system dependencies
@@ -64,12 +62,14 @@ class Ghostscript < Formula
 
     configure = build.head? ? "./autogen.sh" : "./configure"
 
-    args = %w[--disable-compile-inits
-              --disable-cups
-              --disable-gtk
-              --with-system-libtiff
-              --without-versioned-path
-              --without-x]
+    args = %w[
+      --disable-compile-inits
+      --disable-cups
+      --disable-gtk
+      --with-system-libtiff
+      --without-versioned-path
+      --without-x
+    ]
 
     # Set the correct library install names so that `brew` doesn't need to fix them up later.
     ENV["DARWIN_LDFLAGS_SO_PREFIX"] = "#{opt_lib}/"
@@ -77,11 +77,17 @@ class Ghostscript < Formula
     ENV["XCFLAGS"] = ENV.cflags
     ENV["XCXXFLAGS"] = ENV.cxxflags
 
+    # NOTE: Do not use `make install` which is for installing statically linked binaries
+    # https://ghostscript.readthedocs.io/en/latest/Install.html#ghostscript-as-a-shared-object
     system configure, *args, *std_configure_args
+    system "make", "so"
+    ENV.deparallelize { system "make", "soinstall" }
 
-    # Install binaries and libraries
-    system "make", "install"
-    ENV.deparallelize { system "make", "install-so" }
+    # Avoid conflicting with gambit-scheme by renaming gsc similar to Arch Linux, Debian and Fedora.
+    # Also add symlinks so names used by statically linked binaries are available (gs, gpcl6, gxps).
+    bin.install bin/"gsc" => "gs"
+    bin.install_symlink "gpcl6c" => "gpcl6"
+    bin.install_symlink "gxpsc" => "gxps"
 
     (pkgshare/"fonts").install resource("fonts")
   end

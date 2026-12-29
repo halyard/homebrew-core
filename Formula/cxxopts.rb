@@ -4,9 +4,12 @@ class Cxxopts < Formula
   url "https://github.com/jarro2783/cxxopts/archive/refs/tags/v3.3.1.tar.gz"
   sha256 "3bfc70542c521d4b55a46429d808178916a579b28d048bd8c727ee76c39e2072"
   license "MIT"
+  compatibility_version 1
   head "https://github.com/jarro2783/cxxopts.git", branch: "master"
 
   depends_on "cmake" => :build
+
+  deny_network_access!
 
   def install
     # set `CXXOPTS_CMAKE_DIR` and `CMAKE_INSTALL_LIBDIR_ARCHIND` to create an `:all` bottle.

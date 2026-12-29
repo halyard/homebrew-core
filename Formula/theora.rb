@@ -13,7 +13,7 @@ class Theora < Formula
   end
 
   head do
-    url "https://gitlab.xiph.org/xiph/theora.git", branch: "master"
+    url "https://gitlab.xiph.org/xiph/theora.git", branch: "main"
 
     depends_on "autoconf" => :build
     depends_on "automake" => :build
@@ -22,6 +22,8 @@ class Theora < Formula
   depends_on "pkgconf" => :build
   depends_on "libogg"
   depends_on "libvorbis"
+
+  deny_network_access!
 
   def install
     system "./autogen.sh" if build.head?

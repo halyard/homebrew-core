@@ -1,8 +1,8 @@
 class ArduinoCli < Formula
   desc "Arduino command-line interface"
   homepage "https://arduino.github.io/arduino-cli/latest/"
-  url "https://github.com/arduino/arduino-cli/archive/refs/tags/v1.4.1.tar.gz"
-  sha256 "5a07d1848a5e2e6fbf49aef0ba6794aa865c8b31d74ffed979eb382810725bdd"
+  url "https://github.com/arduino/arduino-cli/archive/refs/tags/v1.6.1.tar.gz"
+  sha256 "4f4ed5e6a8f9fbdb4e87f9c437bb73a728e8382fff6d077106ca30c6363079e5"
   license "GPL-3.0-only"
   head "https://github.com/arduino/arduino-cli.git", branch: "master"
 
@@ -13,9 +13,14 @@ class ArduinoCli < Formula
 
   depends_on "go" => :build
 
+  deny_network_access!
+
+  def fetch
+    system "go", "mod", "download"
+  end
+
   def install
     ldflags = %W[
-      -s -w
       -X github.com/arduino/arduino-cli/internal/version.versionString=#{version}
       -X github.com/arduino/arduino-cli/internal/version.commit=#{tap.user}
       -X github.com/arduino/arduino-cli/internal/version.date=#{time.iso8601}

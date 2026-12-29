@@ -1,15 +1,17 @@
 class AdaUrl < Formula
   desc "WHATWG-compliant and fast URL parser written in modern C++"
-  homepage "https://github.com/ada-url/ada"
-  url "https://github.com/ada-url/ada/archive/refs/tags/v3.4.4.tar.gz"
-  sha256 "77bc5bbc383ed098cc60266ad6ee912de2431bb62d89248c0e17c4e712dcdaf9"
+  homepage "https://ada-url.com"
+  url "https://github.com/ada-url/ada/archive/refs/tags/v4.1.1.tar.gz"
+  sha256 "ed818cfe260ec063e1f1d93fdafca4d158162ba515369bef085adc366a03a41c"
   license any_of: ["Apache-2.0", "MIT"]
-  compatibility_version 1
+  revision 2
+  compatibility_version 2
   head "https://github.com/ada-url/ada.git", branch: "main"
 
   depends_on "cmake" => :build
   depends_on "cxxopts" => :build
   depends_on "fmt"
+  depends_on "simdutf"
 
   uses_from_macos "python" => :build
 
@@ -27,6 +29,8 @@ class AdaUrl < Formula
     cause "Requires C++20"
   end
 
+  deny_network_access!
+
   def install
     # ld: unknown options: --gc-sections
     if OS.mac? && DevelopmentTools.clang_build_version <= 1500
@@ -35,11 +39,14 @@ class AdaUrl < Formula
     # Do not statically link to libstdc++
     inreplace "tools/cli/CMakeLists.txt", 'target_link_options(adaparse PRIVATE "-static-libstdc++")', "" if OS.linux?
 
+    # CPM/FetchContent args are to allow using our newer `simdutf`
     args = %W[
       -DCMAKE_INSTALL_RPATH=#{rpath}
       -DBUILD_SHARED_LIBS=ON
       -DADA_TOOLS=ON
-      -DCPM_LOCAL_PACKAGES_ONLY=ON
+      -DADA_USE_SIMDUTF=ON
+      -DCPM_USE_LOCAL_PACKAGES=ON
+      -DHOMEBREW_ALLOW_FETCHCONTENT=ON
       -DFETCHCONTENT_FULLY_DISCONNECTED=ON
     ]
 
@@ -64,15 +71,11 @@ class AdaUrl < Formula
     system ENV.cxx, "test.cpp", "-std=c++20", "-I#{include}", "-L#{lib}", "-lada", "-o", "test"
     assert_equal "http:", shell_output("./test").chomp
 
-    if OS.mac?
-      output = shell_output("#{bin}/adaparse -d http://www.google.com/bal?a==11#fddfds")
-    else
-      require "pty"
-      PTY.spawn(bin/"adaparse", "-d", "http://www.google.com/bal?a==11#fddfds") do |r, _w, pid|
-        Process.wait(pid)
-        output = r.read_nonblock(1024)
-      end
-    end
-    assert_match "search_start 25", output
+    require "pty"
+    output_log = testpath/"output.log"
+    test_url = "http://www.google.com/bal?a==11#fddfds"
+    pid = PTY.spawn(bin/"adaparse", "-d", test_url, [:out, :err] => output_log.to_s).last
+    Process.wait(pid)
+    assert_match "search_start 25", output_log.read
   end
 end

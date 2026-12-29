@@ -1,9 +1,9 @@
 class Icu4c < Formula
   desc "C/C++ and Java libraries for Unicode and globalization"
   homepage "https://icu.unicode.org/home"
-  url "https://github.com/unicode-org/icu/releases/download/release-78.3/icu4c-78.3-sources.tgz"
-  sha256 "3a2e7a47604ba702f345878308e6fefeca612ee895cf4a5f222e7955fabfe0c0"
-  license "ICU"
+  url "https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz"
+  sha256 "06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99"
+  license "Unicode-3.0"
   compatibility_version 1
 
   # We allow the livecheck to detect new `icu4c` major versions in order to
@@ -19,6 +19,8 @@ class Icu4c < Formula
 
   keg_only :shadowed_by_macos, "macOS provides libicucore.dylib (but nothing else)"
 
+  deny_network_access!
+
   def install
     args = %w[
       --disable-samples
@@ -27,7 +29,7 @@ class Icu4c < Formula
       --with-library-bits=64
     ]
 
-   cd "source" do
+    cd "source" do
       system "./configure", *args, *std_configure_args
       system "make"
       system "make", "install"

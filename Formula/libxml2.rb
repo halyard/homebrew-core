@@ -1,9 +1,9 @@
 class Libxml2 < Formula
   desc "GNOME XML library"
-  homepage "http://xmlsoft.org/"
-  url "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.2.tar.xz"
-  sha256 "c8b9bc81f8b590c33af8cc6c336dbff2f53409973588a351c95f1c621b13d09d"
-  license "MIT"
+  homepage "https://gitlab.gnome.org/GNOME/libxml2/-/wikis/home"
+  url "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz"
+  sha256 "98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821"
+  license all_of: ["MIT", "ISC-Veillard"]
   compatibility_version 1
 
   # We use a common regex because libxml2 doesn't use GNOME's "even-numbered
@@ -29,6 +29,8 @@ class Libxml2 < Formula
   on_linux do
     depends_on "zlib-ng-compat"
   end
+
+  deny_network_access!
 
   def install
     system "autoreconf", "--force", "--install", "--verbose" if build.head?
@@ -63,7 +65,7 @@ class Libxml2 < Formula
 
     # Test build with pkg-config
     ENV.append_path "PKG_CONFIG_PATH", lib/"pkgconfig"
-    args = shell_output("#{Formula["pkgconf"].opt_bin}/pkgconf --cflags --libs libxml-2.0").split
+    args = shell_output("#{formula_opt_bin("pkgconf")}/pkgconf --cflags --libs libxml-2.0").split
     system ENV.cc, "test.c", "-o", "test", *args
     system "./test"
 

@@ -1,8 +1,8 @@
 class Fzf < Formula
   desc "Command-line fuzzy finder written in Go"
-  homepage "https://github.com/junegunn/fzf"
-  url "https://github.com/junegunn/fzf/archive/refs/tags/v0.71.0.tar.gz"
-  sha256 "2420f4df1e7c3207a5a74b30c32ff3f3fa88ab6e2eb9e0da92cb27905271a525"
+  homepage "https://junegunn.github.io/fzf/"
+  url "https://github.com/junegunn/fzf/archive/refs/tags/v0.77.0.tar.gz"
+  sha256 "80f2bf5b5f26ce39958de421f7c757a4ec1b42c365de037349b0acc101449f12"
   license "MIT"
   compatibility_version 1
   head "https://github.com/junegunn/fzf.git", branch: "master"
@@ -11,10 +11,15 @@ class Fzf < Formula
 
   uses_from_macos "ncurses"
 
+  deny_network_access!
+
+  def fetch
+    system "go", "mod", "download"
+  end
+
   def install
     ENV["CGO_ENABLED"] = OS.mac? ? "1" : "0"
     ldflags = %W[
-      -s -w
       -X main.version=#{version}
       -X main.revision=#{tap.user}
     ]

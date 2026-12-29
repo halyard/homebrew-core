@@ -1,14 +1,15 @@
 class Libmpc < Formula
   desc "C library for the arithmetic of high precision complex numbers"
   homepage "https://www.multiprecision.org/"
-  url "https://ftpmirror.gnu.org/gnu/mpc/mpc-1.4.0.tar.xz"
-  mirror "https://ftp.gnu.org/gnu/mpc/mpc-1.4.0.tar.xz"
-  sha256 "3210b3a546b1cb00c296ca360891d7740ee6ff06deb02a27a35b20cd3c0bb1a5"
+  url "https://ftpmirror.gnu.org/mpc/mpc-1.4.1.tar.xz"
+  mirror "https://ftp.gnu.org/gnu/mpc/mpc-1.4.1.tar.xz"
+  sha256 "91204cd32f164bd3b7c992d4a6a8ce6519511aadab30f78b6982d0bf8d73e931"
   license "LGPL-3.0-or-later"
   compatibility_version 1
 
   head do
     url "https://gitlab.inria.fr/mpc/mpc.git", branch: "master"
+
     depends_on "autoconf" => :build
     depends_on "automake" => :build
     depends_on "libtool" => :build
@@ -17,11 +18,13 @@ class Libmpc < Formula
   depends_on "gmp"
   depends_on "mpfr"
 
+  deny_network_access!
+
   def install
     system "autoreconf", "--force", "--install", "--verbose" if build.head?
     system "./configure", *std_configure_args,
-                          "--with-gmp=#{Formula["gmp"].opt_prefix}",
-                          "--with-mpfr=#{Formula["mpfr"].opt_prefix}"
+                          "--with-gmp=#{formula_opt_prefix("gmp")}",
+                          "--with-mpfr=#{formula_opt_prefix("mpfr")}"
     system "make"
     system "make", "check"
     system "make", "install"
@@ -43,8 +46,8 @@ class Libmpc < Formula
         return 0;
       }
     C
-    system ENV.cc, "test.c", "-L#{lib}", "-L#{Formula["mpfr"].opt_lib}",
-                   "-L#{Formula["gmp"].opt_lib}", "-lmpc", "-lmpfr",
+    system ENV.cc, "test.c", "-L#{lib}", "-L#{formula_opt_lib("mpfr")}",
+                   "-L#{formula_opt_lib("gmp")}", "-lmpc", "-lmpfr",
                    "-lgmp", "-o", "test"
     system "./test"
   end

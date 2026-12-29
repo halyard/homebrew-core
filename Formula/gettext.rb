@@ -1,9 +1,8 @@
 class Gettext < Formula
   desc "GNU internationalization (i18n) and localization (l10n) library"
   homepage "https://www.gnu.org/software/gettext/"
-  url "https://ftpmirror.gnu.org/gnu/gettext/gettext-1.0.tar.gz"
+  url "https://ftpmirror.gnu.org/gettext/gettext-1.0.tar.gz"
   mirror "https://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.gz"
-  mirror "http://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.gz"
   sha256 "85d99b79c981a404874c02e0342176cf75c7698e2b51fe41031cf6526d974f1a"
   license all_of: [
     "GPL-3.0-or-later",
@@ -11,14 +10,18 @@ class Gettext < Formula
   ]
   compatibility_version 1
 
+  depends_on "json-c" # for spit
   depends_on "libunistring"
 
+  uses_from_macos "curl" # for spit
   uses_from_macos "libxml2"
   uses_from_macos "ncurses"
 
   on_linux do
     depends_on "acl"
   end
+
+  deny_network_access!
 
   def install
     # Workaround for newer Clang
@@ -29,7 +32,7 @@ class Gettext < Formula
     ENV["am_cv_func_iconv_works"] = "yes" if OS.mac? && MacOS.version >= :sequoia
 
     args = [
-      "--with-libunistring-prefix=#{Formula["libunistring"].opt_prefix}",
+      "--with-libunistring-prefix=#{formula_opt_prefix("libunistring")}",
       "--disable-silent-rules",
       "--with-included-glib",
       "--with-included-libcroco",
@@ -50,7 +53,7 @@ class Gettext < Formula
       # your system somehow.
       "--with-included-gettext"
     else
-      "--with-libxml2-prefix=#{Formula["libxml2"].opt_prefix}"
+      "--with-libxml2-prefix=#{formula_opt_prefix("libxml2")}"
     end
 
     system "./configure", *std_configure_args, *args
@@ -61,5 +64,6 @@ class Gettext < Formula
 
   test do
     system bin/"gettext", "test"
+    assert_match "spit: missing --model option\n", shell_output("#{bin}/spit 2>&1", 1)
   end
 end

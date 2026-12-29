@@ -1,9 +1,11 @@
 class Mbedtls < Formula
   desc "Cryptographic & SSL/TLS library"
-  homepage "https://tls.mbed.org/"
-  url "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.1.0/mbedtls-4.1.0.tar.bz2"
-  sha256 "377a09cf8eb81b5fb2707045e5522d5489d3309fed5006c9874e60558fc81d10"
+  homepage "https://www.trustedfirmware.org/projects/mbed-tls/"
+  # TODO: undeprecate if upstream finds new maintainers to continue development
+  url "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0.tar.bz2"
+  sha256 "1c87cba094cb40f097ebe0eba440a74939b71dab4e1d0d566bc90749ff381d18"
   license "Apache-2.0"
+  compatibility_version 1
   head "https://github.com/Mbed-TLS/mbedtls.git", branch: "development"
 
   livecheck do
@@ -15,6 +17,8 @@ class Mbedtls < Formula
   depends_on "cmake" => :build
 
   uses_from_macos "python" => :build
+
+  deny_network_access!
 
   def install
     inreplace "tf-psa-crypto/include/psa/crypto_config.h" do |s|

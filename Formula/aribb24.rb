@@ -4,12 +4,15 @@ class Aribb24 < Formula
   url "https://code.videolan.org/jeeb/aribb24/-/archive/v1.0.4/aribb24-v1.0.4.tar.bz2"
   sha256 "88b58dd760609372701087e25557ada9f7c6d973306c017067c5dcaf9e2c9710"
   license "LGPL-3.0-only"
+  compatibility_version 1
 
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
   depends_on "pkgconf" => :build
   depends_on "libpng"
+
+  deny_network_access!
 
   def install
     system "./bootstrap"

@@ -1,8 +1,8 @@
 class Snappy < Formula
   desc "Compression/decompression library aiming for high speed"
   homepage "https://google.github.io/snappy/"
-  url "https://github.com/google/snappy/archive/refs/tags/1.2.2.tar.gz"
-  sha256 "90f74bc1fbf78a6c56b3c4a082a05103b3a56bb17bca1a27e052ea11723292dc"
+  url "https://github.com/google/snappy/archive/refs/tags/1.3.1.tar.gz"
+  sha256 "893f708a0bf4b5529d555ffcee390e940e932fcf90261f682604475a76cd0247"
   license "BSD-3-Clause"
   compatibility_version 1
   head "https://github.com/google/snappy.git", branch: "main"
@@ -10,19 +10,11 @@ class Snappy < Formula
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
 
-  # Fix issue where Mojave clang fails due to entering a __GNUC__ block
-  on_macos do
-    depends_on "llvm" => :build if DevelopmentTools.clang_build_version <= 1100
-  end
-
-  fails_with :clang do
-    build 1100
-    cause "error: invalid output constraint '=@ccz' in asm"
-  end
-
   # Fix issue where `snappy` setting -fno-rtti causes build issues on `folly`
   # `folly` issue ref: https://github.com/facebook/folly/issues/1583
   patch :DATA
+
+  deny_network_access!
 
   def install
     args = %w[
@@ -65,21 +57,21 @@ end
 
 __END__
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index cd71a47..ef040d1 100644
+index 1cab614..bd065a9 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -51,10 +51,6 @@ if(MSVC)
-   string(REGEX REPLACE "/EH[a-z]+" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+@@ -57,10 +57,6 @@ if(MSVC)
    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /EHs-c-")
    add_definitions(-D_HAS_EXCEPTIONS=0)
--
+
 -  # Disable RTTI.
 -  string(REGEX REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 -  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /GR-")
- else(MSVC)
-   # Use -Wall for clang and gcc.
-   if(NOT CMAKE_CXX_FLAGS MATCHES "-Wall")
-@@ -81,10 +77,6 @@ else(MSVC)
+-
+   # Support static MSVC runtime when building static library.
+   option(SNAPPY_MSVC_STATIC_RUNTIME "Link to static MSVC runtime (/MT or /MTd)" OFF)
+   if(SNAPPY_MSVC_STATIC_RUNTIME)
+@@ -101,10 +97,6 @@ else(MSVC)
    # Disable C++ exceptions.
    string(REGEX REPLACE "-fexceptions" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-exceptions")

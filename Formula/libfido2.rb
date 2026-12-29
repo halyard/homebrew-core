@@ -46,7 +46,7 @@ class Libfido2 < Formula
 
       int main(void) {
         fido_init(FIDO_DEBUG);
-        // Attempt to enumerate up to five FIDO/U2F devices.[118;1:3u Five is an arbitrary number.
+        // Attempt to enumerate up to five FIDO/U2F devices. Five is an arbitrary number.
         size_t max_devices = 5;
         fido_dev_info_t *devlist;
         if ((devlist = fido_dev_info_new(max_devices)) == NULL)

@@ -1,8 +1,8 @@
 class Libvmaf < Formula
   desc "Perceptual video quality assessment based on multi-method fusion"
   homepage "https://github.com/Netflix/vmaf"
-  url "https://github.com/Netflix/vmaf/archive/refs/tags/v3.1.0.tar.gz"
-  sha256 "80090e29d7fd0db472ddc663513f5be89bc936815e62b767e630c1d627279fe2"
+  url "https://github.com/Netflix/vmaf/archive/refs/tags/v3.2.1.tar.gz"
+  sha256 "5df7386911bc15fd1ca783132528748d219768ae4fc5f8e0b61184f041648092"
   license "BSD-2-Clause-Patent"
   compatibility_version 1
 
@@ -13,6 +13,8 @@ class Libvmaf < Formula
   on_intel do
     depends_on "nasm" => :build
   end
+
+  deny_network_access!
 
   def install
     system "meson", "setup", "build", "libvmaf", *std_meson_args

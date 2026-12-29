@@ -1,9 +1,8 @@
 class Libpng < Formula
   desc "Library for manipulating PNG images"
   homepage "https://www.libpng.org/pub/png/libpng.html"
-  url "https://downloads.sourceforge.net/project/libpng/libpng16/1.6.56/libpng-1.6.56.tar.xz"
-  mirror "https://sourceforge.mirrorservice.org/l/li/libpng/libpng16/1.6.56/libpng-1.6.56.tar.xz"
-  sha256 "f7d8bf1601b7804f583a254ab343a6549ca6cf27d255c302c47af2d9d36a6f18"
+  url "https://downloads.sourceforge.net/project/libpng/libpng16/1.6.59/libpng-1.6.59.tar.xz"
+  sha256 "d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389"
   license "libpng-2.0"
   compatibility_version 1
 
@@ -13,7 +12,7 @@ class Libpng < Formula
   end
 
   head do
-    url "https://github.com/glennrp/libpng.git", branch: "libpng16"
+    url "https://github.com/pnggroup/libpng.git", branch: "libpng16"
 
     depends_on "autoconf" => :build
     depends_on "automake" => :build
@@ -30,6 +29,8 @@ class Libpng < Formula
     end
   end
 
+  deny_network_access!
+
   def install
     resource("pngtest.png").stage(buildpath) if OS.linux?
 
@@ -39,7 +40,7 @@ class Libpng < Formula
     system "make", "install"
 
     # Avoid rebuilds of dependants that hardcode this path.
-    inreplace lib/"pkgconfig/libpng.pc", prefix, opt_prefix
+    inreplace [bin/"libpng-config", lib/"pkgconfig/libpng.pc"].map(&:realpath), prefix, opt_prefix
   end
 
   test do

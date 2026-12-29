@@ -1,13 +1,15 @@
 class Simdjson < Formula
   desc "SIMD-accelerated C++ JSON parser"
   homepage "https://simdjson.org"
-  url "https://github.com/simdjson/simdjson/archive/refs/tags/v4.6.0.tar.gz"
-  sha256 "f019e8f4c7d1d59dff6eb4bd69266f54ed60ffd7831bec0708ae7746d05f8ae0"
+  url "https://github.com/simdjson/simdjson/archive/refs/tags/v5.6.0.tar.gz"
+  sha256 "c06a2f5a9d06affb1e6025203eb0b3fd7312ff7d69ab0cbd784cf1630a7b5c95"
   license "Apache-2.0"
-  compatibility_version 3
+  compatibility_version 7
   head "https://github.com/simdjson/simdjson.git", branch: "master"
 
   depends_on "cmake" => :build
+
+  deny_network_access!
 
   def install
     system "cmake", "-S", ".", "-B", "build",

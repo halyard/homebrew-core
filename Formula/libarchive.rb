@@ -1,8 +1,8 @@
 class Libarchive < Formula
   desc "Multi-format archive and compression library"
   homepage "https://www.libarchive.org"
-  url "https://www.libarchive.org/downloads/libarchive-3.8.6.tar.xz"
-  sha256 "8ac57c1f5e99550948d1fe755c806d26026e71827da228f36bef24527e372e6f"
+  url "https://www.libarchive.org/downloads/libarchive-3.8.12.tar.xz"
+  sha256 "eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950"
   license "BSD-2-Clause"
   compatibility_version 1
 
@@ -22,8 +22,11 @@ class Libarchive < Formula
   uses_from_macos "expat"
 
   on_linux do
+    depends_on "acl"
     depends_on "zlib-ng-compat"
   end
+
+  deny_network_access!
 
   def install
     args = [

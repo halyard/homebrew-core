@@ -3,7 +3,10 @@ class BdwGc < Formula
   homepage "https://www.hboehm.info/gc/"
   url "https://github.com/bdwgc/bdwgc/releases/download/v8.2.12/gc-8.2.12.tar.gz"
   sha256 "42e5194ad06ab6ffb806c83eb99c03462b495d979cda782f3c72c08af833cd4e"
-  license "MIT"
+  license all_of: [
+    "Boehm-GC",
+    "HPND-sell-variant", # include/gc_allocator.h
+  ]
   compatibility_version 1
   head "https://github.com/bdwgc/bdwgc.git", branch: "master"
 
@@ -13,6 +16,8 @@ class BdwGc < Formula
   end
 
   depends_on "cmake" => :build
+
+  deny_network_access!
 
   def install
     args = %w[

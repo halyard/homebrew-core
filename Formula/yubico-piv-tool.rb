@@ -15,7 +15,7 @@ class YubicoPivTool < Formula
   depends_on "gengetopt" => :build
   depends_on "help2man" => :build
   depends_on "pkgconf" => :build
-  depends_on "openssl@3"
+  depends_on "openssl@4"
 
   uses_from_macos "pcsc-lite"
 
@@ -23,8 +23,10 @@ class YubicoPivTool < Formula
     depends_on "zlib-ng-compat"
   end
 
+  deny_network_access!
+
   def install
-    ENV.append_to_cflags "-I#{Formula["pcsc-lite"].opt_include}/PCSC" unless OS.mac?
+    ENV.append_to_cflags "-I#{formula_opt_include("pcsc-lite")}/PCSC" unless OS.mac?
 
     system "cmake", "-S", ".", "-B", "build", *std_cmake_args
     system "cmake", "--build", "build"

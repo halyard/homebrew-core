@@ -1,8 +1,8 @@
 class Watch < Formula
   desc "Executes a program periodically, showing output fullscreen"
   homepage "https://gitlab.com/procps-ng/procps"
-  url "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-4.0.6.tar.xz"
-  sha256 "67bea6fbc3a42a535a0230c9e891e5ddfb4d9d39422d46565a2990d1ace15216"
+  url "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-4.0.8.tar.xz"
+  sha256 "a809a371a568a35d7d827ab585061e0cea344b2967c3af864cfd3d3ba3c2d0b3"
   license all_of: ["GPL-2.0-or-later", "LGPL-2.1-or-later"]
 
   head do
@@ -18,6 +18,8 @@ class Watch < Formula
   depends_on "ncurses"
 
   conflicts_with "visionmedia-watch"
+
+  deny_network_access!
 
   def install
     args = %w[

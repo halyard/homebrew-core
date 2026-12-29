@@ -1,19 +1,21 @@
 class Libmicrohttpd < Formula
   desc "Light HTTP/1.1 server library"
   homepage "https://www.gnu.org/software/libmicrohttpd/"
-  url "https://ftpmirror.gnu.org/gnu/libmicrohttpd/libmicrohttpd-1.0.3.tar.gz"
-  mirror "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-1.0.3.tar.gz"
-  sha256 "7816b57aae199cf5c3645e8770e1be5f0a4dfafbcb24b3772173dc4ee634126a"
+  url "https://ftpmirror.gnu.org/libmicrohttpd/libmicrohttpd-1.0.11.tar.gz"
+  mirror "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-1.0.11.tar.gz"
+  sha256 "f227a044b75688e449b58ddedf0582255cc562899ff69f173a8ef76439744b4e"
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
+  depends_on "pkgconf" => :build
   depends_on "gnutls"
 
+  allow_network_access! :test
+
   def install
-    system "./configure", "--disable-dependency-tracking",
-                          "--disable-silent-rules",
+    system "./configure", "--disable-silent-rules",
                           "--enable-https",
-                          "--prefix=#{prefix}"
+                          *std_configure_args
     system "make", "install"
     (pkgshare/"examples").install Dir.glob("doc/examples/*.c")
   end

@@ -1,9 +1,10 @@
 class Pugixml < Formula
   desc "Light-weight C++ XML processing library"
   homepage "https://pugixml.org/"
-  url "https://github.com/zeux/pugixml/releases/download/v1.15/pugixml-1.15.tar.gz"
-  sha256 "655ade57fa703fb421c2eb9a0113b5064bddb145d415dd1f88c79353d90d511a"
+  url "https://github.com/zeux/pugixml/releases/download/v1.16/pugixml-1.16.tar.gz"
+  sha256 "4cee1ca4aad395170f4c7a07824f3bdd41f28316c6e1e1090a1425b278ec0b4b"
   license "MIT"
+  compatibility_version 1
 
   livecheck do
     url :stable
@@ -11,6 +12,8 @@ class Pugixml < Formula
   end
 
   depends_on "cmake" => :build
+
+  deny_network_access!
 
   def install
     args = %w[

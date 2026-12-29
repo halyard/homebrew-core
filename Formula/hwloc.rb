@@ -1,8 +1,8 @@
 class Hwloc < Formula
   desc "Portable abstraction of the hierarchical topology of modern architectures"
   homepage "https://www.open-mpi.org/projects/hwloc/"
-  url "https://download.open-mpi.org/release/hwloc/v2.13/hwloc-2.13.0.tar.bz2"
-  sha256 "52e936afb6ebd80f171f763fcf14f7b1f5ce98b125af5dd2f328b873b1fd0dab"
+  url "https://download.open-mpi.org/release/hwloc/v2.16/hwloc-2.16.0.tar.bz2"
+  sha256 "ad05eb466b915a4f0e0228173d7e09974ac38760c38d5b6f060254c050fca12d"
   license "BSD-3-Clause"
   compatibility_version 1
 
@@ -13,6 +13,7 @@ class Hwloc < Formula
 
   head do
     url "https://github.com/open-mpi/hwloc.git", branch: "master"
+
     depends_on "autoconf" => :build
     depends_on "automake" => :build
     depends_on "libtool" => :build
@@ -22,6 +23,8 @@ class Hwloc < Formula
 
   uses_from_macos "libxml2"
   uses_from_macos "ncurses"
+
+  deny_network_access!
 
   def install
     system "./autogen.sh" if build.head?

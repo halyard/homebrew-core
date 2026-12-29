@@ -1,8 +1,8 @@
 class Deno < Formula
   desc "Secure runtime for JavaScript and TypeScript"
   homepage "https://deno.com/"
-  url "https://github.com/denoland/deno/releases/download/v2.9.6/deno_src.tar.gz"
-  sha256 "dfd816eea5147eeafda5e235c241a3286e67aeaae1d0e50f9973ff6bf4f14fb2"
+  url "https://github.com/denoland/deno/releases/download/v2.9.10/deno_src.tar.gz"
+  sha256 "f8ab66f54dd4f559e97223da758146e2a6223adc69cefa340f2345db7d345110"
   license "MIT"
   compatibility_version 1
   head "https://github.com/denoland/deno.git", branch: "main"
@@ -58,14 +58,10 @@ class Deno < Formula
   test do
     require "utils/linkage"
 
-    IO.popen("deno run -A -r https://fresh.deno.dev fresh-project", "r+") do |pipe|
-      pipe.puts "n"
-      pipe.puts "n"
-      pipe.close_write
-      pipe.read
+    system bin/"deno", "init", "my_project"
+    cd "my_project" do
+      system bin/"deno", "test"
     end
-
-    assert_match "# Fresh project", (testpath/"fresh-project/README.md").read
 
     (testpath/"hello.ts").write <<~TYPESCRIPT
       console.log("hello", "deno");

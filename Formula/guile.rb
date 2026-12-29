@@ -1,9 +1,9 @@
 class Guile < Formula
   desc "GNU Ubiquitous Intelligent Language for Extensions"
   homepage "https://www.gnu.org/software/guile/"
-  url "https://ftpmirror.gnu.org/gnu/guile/guile-3.0.11.tar.xz"
-  mirror "https://ftp.gnu.org/gnu/guile/guile-3.0.11.tar.xz"
-  sha256 "818c79d236657a7fa96fb364137cc7b41b3bdee0d65c6174ca03769559579460"
+  url "https://ftpmirror.gnu.org/guile/guile-3.0.12.tar.xz"
+  mirror "https://ftp.gnu.org/gnu/guile/guile-3.0.12.tar.xz"
+  sha256 "3054cf7d383eb94c3e197e0cfb1389c3da07d2259a918a4166eb257badba5359"
   license "LGPL-3.0-or-later"
   compatibility_version 1
 
@@ -32,18 +32,20 @@ class Guile < Formula
   uses_from_macos "libffi"
   uses_from_macos "libxcrypt"
 
+  deny_network_access!
+
   def install
     # So we can find libraries with (dlopen).
     ENV.append "LDFLAGS", "-Wl,-rpath,#{HOMEBREW_PREFIX}/lib"
 
     # Avoid superenv shim
-    inreplace "meta/guile-config.in", "@PKG_CONFIG@", Formula["pkgconf"].opt_bin/"pkg-config"
+    inreplace "meta/guile-config.in", "@PKG_CONFIG@", formula_opt_bin("pkgconf")/"pkg-config"
 
     system "./autogen.sh" unless build.stable?
 
     system "./configure", "--disable-nls",
-                          "--with-libreadline-prefix=#{Formula["readline"].opt_prefix}",
-                          "--with-libgmp-prefix=#{Formula["gmp"].opt_prefix}",
+                          "--with-libreadline-prefix=#{formula_opt_prefix("readline")}",
+                          "--with-libgmp-prefix=#{formula_opt_prefix("gmp")}",
                           *std_configure_args
     system "make", "install"
 
@@ -57,18 +59,17 @@ class Guile < Formula
     # Homebrew automatically removing Cellar paths from .pc files in favour
     # of opt_prefix usage everywhere.
     inreplace lib/"pkgconfig/guile-3.0.pc" do |s|
-      s.gsub! Formula["bdw-gc"].prefix.realpath, Formula["bdw-gc"].opt_prefix
-      s.gsub! Formula["libffi"].prefix.realpath, Formula["libffi"].opt_prefix unless OS.mac?
+      s.gsub! Formula["bdw-gc"].prefix.realpath, formula_opt_prefix("bdw-gc")
+      s.gsub! Formula["libffi"].prefix.realpath, formula_opt_prefix("libffi") unless OS.mac?
     end
 
     (share/"gdb/auto-load").install Dir["#{lib}/*-gdb.scm"]
   end
 
-  def post_install
-    # Create directories so installed modules can create links inside.
-    (HOMEBREW_PREFIX/"lib/guile/3.0/site-ccache").mkpath
-    (HOMEBREW_PREFIX/"lib/guile/3.0/extensions").mkpath
-    (HOMEBREW_PREFIX/"share/guile/site/3.0").mkpath
+  post_install_steps do
+    mkdir_p "{{HOMEBREW_PREFIX}}/lib/guile/3.0/site-ccache"
+    mkdir_p "{{HOMEBREW_PREFIX}}/lib/guile/3.0/extensions"
+    mkdir_p "{{HOMEBREW_PREFIX}}/share/guile/site/3.0"
   end
 
   def caveats

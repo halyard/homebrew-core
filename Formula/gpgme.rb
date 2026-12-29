@@ -1,8 +1,8 @@
 class Gpgme < Formula
   desc "Library access to GnuPG"
   homepage "https://www.gnupg.org/related_software/gpgme/"
-  url "https://www.gnupg.org/ftp/gcrypt/gpgme/gpgme-2.0.1.tar.bz2"
-  sha256 "821ab0695c842eab51752a81980c92b0410c7eadd04103f791d5d2a526784966"
+  url "https://www.gnupg.org/ftp/gcrypt/gpgme/gpgme-2.3.1.tar.bz2"
+  sha256 "2bf94e0e677e5a8fc31f79dd323f91c5416b36fb851058bc1e8bce39f2642434"
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
@@ -15,6 +15,8 @@ class Gpgme < Formula
   depends_on "libassuan"
   depends_on "libgpg-error"
 
+  deny_network_access!
+
   def install
     system "./configure", "--disable-silent-rules",
                           "--enable-static",
@@ -26,7 +28,7 @@ class Gpgme < Formula
       # avoid triggering mandatory rebuilds of software that hard-codes this path
       s.gsub! prefix, opt_prefix
       # replace libassuan Cellar paths to avoid breakage on libassuan version/revision bumps
-      s.gsub! Formula["libassuan"].prefix.realpath, Formula["libassuan"].opt_prefix
+      s.gsub! Formula["libassuan"].prefix.realpath, formula_opt_prefix("libassuan")
     end
   end
 

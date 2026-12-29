@@ -1,15 +1,20 @@
 class Nmap < Formula
   desc "Port scanning utility for large networks"
   homepage "https://nmap.org/"
-  url "https://nmap.org/dist/nmap-7.99.tar.bz2"
-  sha256 "df512492ffd108e53a27a06f26d8635bbe89e0e569455dc8ffef058c035d51b2"
+  url "https://nmap.org/dist/nmap-7.993.tar.bz2"
+  sha256 "270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59"
   license :cannot_represent
   compatibility_version 1
-  head "https://svn.nmap.org/nmap/"
 
   livecheck do
     url "https://nmap.org/download"
     regex(/href=.*?nmap[._-]v?(\d+(?:\.\d+)+)\.t/i)
+  end
+
+  head do
+    url "https://svn.nmap.org/nmap/"
+
+    depends_on "autoconf" => :build
   end
 
   depends_on "python-setuptools" => :build
@@ -17,9 +22,9 @@ class Nmap < Formula
   depends_on "libssh2"
   # Check supported Lua version at https://github.com/nmap/nmap/tree/master/liblua.
   depends_on "lua"
-  depends_on "openssl@3"
+  depends_on "openssl@4"
   depends_on "pcre2"
-  depends_on "python@3.14" # for ndiff
+  depends_on "python@3.15" # for ndiff
 
   uses_from_macos "bison" => :build
   uses_from_macos "flex" => :build
@@ -30,7 +35,9 @@ class Nmap < Formula
   end
 
   conflicts_with "cern-ndiff", "ndiff", because: "both install `ndiff` binaries"
-  conflicts_with cask: "zenmap", because: "both install `nmap` binaries"
+
+  # needs a network connection to test
+  allow_network_access! :test
 
   def install
     # Fix to missing VERSION file
@@ -42,13 +49,14 @@ class Nmap < Formula
     libpcap_path = if OS.mac?
       MacOS.sdk_path/"usr/"
     else
-      Formula["libpcap"].opt_prefix
+      formula_opt_prefix("libpcap")
     end
 
+    openssl_prefix = dep("openssl").opt_prefix
     args = %W[
-      --with-liblua=#{Formula["lua"].opt_prefix}
-      --with-libpcre=#{Formula["pcre2"].opt_prefix}
-      --with-openssl=#{Formula["openssl@3"].opt_prefix}
+      --with-liblua=#{formula_opt_prefix("lua")}
+      --with-libpcre=#{formula_opt_prefix("pcre2")}
+      --with-openssl=#{openssl_prefix}
       --with-libpcap=#{libpcap_path}
       --without-nmap-update
       --disable-universal
@@ -61,7 +69,7 @@ class Nmap < Formula
     system "make", "install"
 
     # Install `ndiff` separately so that we can use `pip` and `setuptools`.
-    system "python3", "-m", "pip", "install", *std_pip_args, "./ndiff"
+    system python3, "-m", "pip", "install", *std_pip_args, "./ndiff"
     bin.glob("uninstall_*").map(&:unlink) # Users should use brew uninstall.
   end
 
