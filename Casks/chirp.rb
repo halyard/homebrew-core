@@ -1,6 +1,6 @@
 cask "chirp" do
-  version "20250801"
-  sha256 "07809e2558bfd248e65c69f4b56a7c9a08b5d262730900b5f5020912ed282868"
+  version "20261225"
+  sha256 "075230d5bc4f7278db792a09b819dfc9edf6c19cdacff6982fdf32264211a0f1"
 
   url "https://archive.chirpmyradio.com/chirp_next/next-#{version}/chirp-next-#{version}.app.zip",
       verified: "archive.chirpmyradio.com/",

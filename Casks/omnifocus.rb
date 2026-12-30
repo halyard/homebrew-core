@@ -1,12 +1,6 @@
 cask "omnifocus" do
   on_ventura :or_older do
-    on_catalina :or_older do
-      version "3.11.7"
-      sha256 "21c0a63b6bd8c8ff3e5067f4ccd0ab16c9fd65815a7305e184ed27723bd0aa15"
-
-      url "https://downloads.omnigroup.com/software/MacOSX/10.14/OmniFocus-#{version}.dmg"
-    end
-    on_big_sur do
+    on_big_sur :or_older do
       version "3.15.8"
       sha256 "f0fe7bf0fafc35d50a23fe0d614b9403b58de9439704a2e3d93fbdc602aab661"
 
@@ -29,11 +23,21 @@ cask "omnifocus" do
       skip "Legacy version"
     end
   end
-  on_sonoma :or_newer do
-    version "4.8.8"
-    sha256 "3d9399965c5a3af14caf3336258578aded553508aeab3b61791d2d88f2a295d1"
+  on_sonoma do
+    version "4.8.13"
+    sha256 "bc547b38e18d34409603666dc467ef3b83de615f728b53554003ac7d88c44ea7"
 
     url "https://downloads.omnigroup.com/software/macOS/14/OmniFocus-#{version}.dmg"
+
+    livecheck do
+      skip "Legacy version"
+    end
+  end
+  on_sequoia :or_newer do
+    version "4.10.3"
+    sha256 "aa354f6d428e682108e833e25ac52174b89d19cb01e2c7009a2e4aed37c8ee1e"
+
+    url "https://downloads.omnigroup.com/software/macOS/15/OmniFocus-#{version}.dmg"
 
     livecheck do
       url "https://www.omnigroup.com/download/latest/omnifocus/"
@@ -46,6 +50,7 @@ cask "omnifocus" do
   homepage "https://www.omnigroup.com/omnifocus/"
 
   auto_updates true
+  depends_on :macos
 
   app "OmniFocus.app"
 

@@ -1,7 +1,7 @@
 cask "iterm2" do
   # NOTE: "2" is not a version number, but an intrinsic part of the product name
-  version "3.6.9"
-  sha256 "27c00f476978c0a243144a0e03f01345facd0812ce4112fabaa54168c050b19e"
+  version "3.7.11"
+  sha256 "78cb4c07841388b04b4d632554c7bed4e6d94f1b1864fc85e1e21ec6e39cee58"
 
   url "https://iterm2.com/downloads/stable/iTerm2-#{version.dots_to_underscores}.zip"
   name "iTerm2"
@@ -9,11 +9,7 @@ cask "iterm2" do
   homepage "https://iterm2.com/"
 
   livecheck do
-    # workaround for
-    # - https://github.com/Homebrew/homebrew-cask/pull/104019
-    # - https://github.com/gnachman/iterm2-website/issues/82
-    # url "https://iterm2.com/appcasts/final_modern.xml"
-    url "https://raw.githubusercontent.com/gnachman/iterm2-website/master/source/appcasts/final_modern.xml"
+    url "https://iterm2.com/appcasts/final_modern.xml"
     strategy :sparkle
   end
 
@@ -22,9 +18,11 @@ cask "iterm2" do
     "iterm2@beta",
     "iterm2@nightly",
   ]
-  depends_on macos: :monterey
+  depends_on macos: :ventura
 
   app "iTerm.app"
+
+  uninstall quit: "com.googlecode.iterm2"
 
   zap trash: [
     "~/Library/Application Scripts/com.googlecode.iterm2.iTermFileProvider",

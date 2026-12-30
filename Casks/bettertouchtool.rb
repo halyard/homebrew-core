@@ -1,6 +1,6 @@
 cask "bettertouchtool" do
-  version "6.339,2026040211"
-  sha256 "481eb9a1e4c5d413ada561d84cb2b037fbf1f2866a82d7490cf3f153c76e7329"
+  version "6.1265,2026122904"
+  sha256 "6e72a4d3623a65e06fbbf8de61bcfdcbad1c23e18da254a38435efdf0edf3068"
 
   url "https://folivora.ai/releases/btt#{version.csv.first}-#{version.csv.second}.zip"
   name "BetterTouchTool"
@@ -14,14 +14,22 @@ cask "bettertouchtool" do
 
   auto_updates true
   conflicts_with cask: "bettertouchtool@alpha"
-  depends_on macos: :big_sur
+  depends_on macos: :monterey
 
   app "BetterTouchTool.app"
 
   uninstall quit: "com.hegenberg.BetterTouchTool"
 
   zap trash: [
+    "~/Library/Application Scripts/com.hegenberg.BetterTouchTool.BetterTouchTool-Widgets",
+    "~/Library/Application Scripts/com.hegenberg.BetterTouchTool.BTTFinderContextMenu",
     "~/Library/Application Support/BetterTouchTool",
+    "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.hegenberg.bettertouchtool.sfl*",
+    "~/Library/Caches/com.hegenberg.BetterTouchTool",
+    "~/Library/Containers/com.hegenberg.BetterTouchTool.BetterTouchTool-Widgets",
+    "~/Library/Containers/com.hegenberg.BetterTouchTool.BTTFinderContextMenu",
+    "~/Library/HTTPStorages/com.hegenberg.BetterTouchTool",
     "~/Library/Preferences/com.hegenberg.BetterTouchTool.plist",
+    "~/Library/WebKit/com.hegenberg.BetterTouchTool",
   ]
 end
