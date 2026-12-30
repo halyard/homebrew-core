@@ -9,6 +9,8 @@ cask "chirp" do
   desc "Tool for programming amateur radio"
   homepage "https://chirp.danplanet.com/projects/chirp/wiki/Home"
 
+  depends_on :macos
+
   app "CHIRP.app"
 
   zap trash: "~/.chirp"

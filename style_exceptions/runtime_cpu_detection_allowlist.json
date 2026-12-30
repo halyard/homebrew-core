@@ -1,0 +1,12 @@
+[
+  "abseil",
+  "aom",
+  "aws-checksums",
+  "coreutils",
+  "highway",
+  "libpq",
+  "libvpx",
+  "openblas",
+  "svt-av1",
+  "x265"
+]

@@ -1,0 +1,8 @@
+[
+  "cabal-install",
+  "ghc",
+  "go",
+  "openjdk",
+  "rust",
+  "terraform"
+]

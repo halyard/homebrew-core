@@ -1,8 +1,8 @@
 class Libssh < Formula
   desc "C library SSHv1/SSHv2 client and server protocols"
   homepage "https://www.libssh.org/"
-  version "0.12.2"
   url "https://gitlab.com/libssh/libssh-mirror/-/archive/libssh-0.12.2/libssh-mirror-libssh-0.12.2.tar.gz"
+  version "0.12.2"
   sha256 "92fef8a348070a6786667ed724d5e808d2530464bac37559a8d59c70ab1f1a83"
   license "LGPL-2.1-or-later"
   revision 1
