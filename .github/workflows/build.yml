@@ -10,7 +10,10 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     env:
-      TAP: halyard/core
+      # setup-homebrew treats any */homebrew-core repo as Homebrew/core and
+      # checks it out as the homebrew/core tap (not halyard/core). Its
+      # tap-name output still says halyard/core, so it can't be used here.
+      TAP: homebrew/core
     steps:
     - name: Set up Homebrew
       uses: Homebrew/actions/setup-homebrew@8cb84bb24421587dec8b6428eaff69339e71b29c # 2026.12.28.1
